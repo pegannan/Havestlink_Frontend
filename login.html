@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main>
+  <h1>Log in</h1>
+  <form id="form">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required autocomplete="email">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password">
+    <button type="submit">Log in</button>
+    <div id="msg" class="msg"></div>
+  </form>
+  <p>No account? <a href="register.html">Register</a></p>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { saveSession, homePageFor } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+
+renderNavbar();
+const msg = document.getElementById('msg');
+if (new URLSearchParams(location.search).has('expired')) {
+  showMessage(msg, 'Your session expired. Please log in again.');
+}
+
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  btn.disabled = true;
+  try {
+    const body = Object.fromEntries(new FormData(e.target));
+    const data = await api('/auth/login', { method: 'POST', auth: false, body });
+    saveSession(data.token, data.user);
+    location.href = homePageFor(data.user.role);
+  } catch (err) {
+    showMessage(msg, errorText(err));
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

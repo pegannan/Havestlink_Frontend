@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main>
+  <h1>Create an account</h1>
+  <form id="form">
+    <label for="name">Full name</label>
+    <input id="name" name="name" required maxlength="100">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required autocomplete="email">
+    <label for="password">Password (8 characters or more)</label>
+    <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+    <label for="role">I am a</label>
+    <select id="role" name="role" required>
+      <option value="farmer">Farmer / seller</option>
+      <option value="buyer">Buyer / trader</option>
+    </select>
+    <label for="region">Region (optional)</label>
+    <input id="region" name="region" maxlength="100">
+    <label for="market">Preferred market (optional)</label>
+    <input id="market" name="market" maxlength="150">
+    <label for="phone">Phone (optional)</label>
+    <input id="phone" name="phone" maxlength="30">
+    <button type="submit">Register</button>
+    <div id="msg" class="msg"></div>
+  </form>
+  <p>Already registered? <a href="login.html">Log in</a></p>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { saveSession, homePageFor } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+
+renderNavbar();
+const msg = document.getElementById('msg');
+
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  btn.disabled = true;
+  try {
+    const body = Object.fromEntries(new FormData(e.target));
+    const data = await api('/auth/register', { method: 'POST', auth: false, body });
+    saveSession(data.token, data.user);
+    location.href = homePageFor(data.user.role);
+  } catch (err) {
+    showMessage(msg, errorText(err));
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
