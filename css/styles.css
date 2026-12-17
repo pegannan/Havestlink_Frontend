@@ -38,3 +38,10 @@ main.wide{max-width:1000px}
 button.secondary{background:#fff;color:var(--green);border:1px solid var(--green)}
 button.danger{background:var(--danger)}
 a.btn{display:inline-block;margin-top:16px;padding:10px 16px;border-radius:6px;background:var(--green);color:#fff;text-decoration:none}
+
+/* add listings from app */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.banner{background:#fff3e0;color:#b36200;padding:10px 14px;border-radius:8px;margin:12px 0}
+
+.card h3 a{color:inherit;text-decoration:none}
+.card h3 a:hover{color:var(--green)}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My listings | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="wide">
+  <h1>My listings</h1>
+  <a class="btn" href="listing-form.html">+ Post a new listing</a>
+  <div id="banner"></div>
+  <div id="msg" class="msg"></div>
+  <div id="list" class="grid"></div>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { requireLogin } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { el, badges, money } from './js/listing-ui.js';
+
+renderNavbar();
+if (requireLogin(['farmer'])) {
+  const list = document.getElementById('list');
+  const banner = document.getElementById('banner');
+  const msg = document.getElementById('msg');
+
+  const act = async (fn) => {
+    try { await fn(); load(); } catch (err) { showMessage(msg, errorText(err)); }
+  };
+
+  function row(l) {
+    const card = el('div', `card${l.freshness === 'sold_out' ? ' soldout' : ''}`);
+    const link = el('a', '', l.produce_name + (l.variety ? ` (${l.variety})` : ''));
+    link.href = `listing.html?id=${l.id}`;
+    const title = el('h3');
+    title.append(link);
+    card.append(
+      title,
+      el('div', 'price', `${money(l.unit_price)} / ${l.unit}`),
+      el('div', 'muted', `${l.quantity} ${l.unit} left · ${l.market}`),
+      badges(l)
+    );
+    if (l.pending_inquiries) {
+      const p = el('a', 'badge soon', `${l.pending_inquiries} pending request${l.pending_inquiries === 1 ? '' : 's'}`);
+      p.href = 'inbox.html';
+      card.append(p);
+    }
+
+    const box = el('div', 'actions');
+    const edit = el('a', 'btn', 'Edit');
+    edit.href = `listing-form.html?id=${l.id}`;
+    box.append(edit);
+    if (l.freshness !== 'sold_out') {
+      const sold = el('button', 'secondary', 'Mark Sold Out');
+      sold.onclick = () =>
+        confirm('Mark as Sold Out? Pending requests will be declined.') &&
+        act(() => api(`/listings/${l.id}/sold-out`, { method: 'PATCH' }));
+      box.append(sold);
+    }
+    const del = el('button', 'danger', 'Delete');
+    del.onclick = () =>
+      confirm('Delete this listing?') && act(() => api(`/listings/${l.id}`, { method: 'DELETE' }));
+    box.append(del);
+    card.append(box);
+    return card;
+  }
+
+  async function load() {
+    try {
+      msg.className = 'msg';
+      const { listings } = await api('/listings/mine');
+      list.replaceChildren(...listings.map(row));
+      if (!listings.length) list.append(el('p', 'muted', 'You have no listings yet.'));
+      const low = listings.filter((l) => l.stock_level === 'low').length;
+      banner.textContent = low ? `${low} listing${low === 1 ? ' is' : 's are'} running low on stock.` : '';
+      banner.className = low ? 'banner' : '';
+    } catch (err) {
+      showMessage(msg, errorText(err));
+    }
+  }
+  load();
+}
+</script>
+</body>
+</html>

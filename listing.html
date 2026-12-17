@@ -25,6 +25,42 @@ const detail = document.getElementById('detail');
 const msg = document.getElementById('msg');
 const id = new URLSearchParams(location.search).get('id');
 
+// Buyers only: ask the seller for some of the stock
+function inquiryForm(l) {
+  if (l.freshness === 'sold_out') return el('p', 'muted', 'This listing is sold out.');
+  const form = el('form');
+  const qLabel = el('label', '', `Quantity wanted (${l.unit}, up to ${l.quantity})`);
+  qLabel.htmlFor = 'qty';
+  const qty = el('input');
+  Object.assign(qty, { id: 'qty', type: 'number', min: '0.01', max: l.quantity, step: 'any', required: true });
+  const mLabel = el('label', '', 'Message (optional)');
+  mLabel.htmlFor = 'message';
+  const note = el('textarea');
+  Object.assign(note, { id: 'message', rows: 3, maxLength: 500 });
+  const btn = el('button', '', 'Send inquiry');
+  btn.type = 'submit';
+  const out = el('div', 'msg');
+  form.append(qLabel, qty, mLabel, note, btn, out);
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    try {
+      await api(`/listings/${l.id}/inquiries`, {
+        method: 'POST',
+        body: { quantity_requested: qty.value, message: note.value },
+      });
+      const done = el('a', 'btn', 'Inquiry sent. View my inquiries');
+      done.href = 'my-inquiries.html';
+      form.replaceChildren(done);
+    } catch (err) {
+      showMessage(out, errorText(err));
+      btn.disabled = false;
+    }
+  };
+  return form;
+}
+
 // What the viewer can DO depends on who they are (the server enforces it too)
 function actions(l) {
   const box = el('div', 'actions');
@@ -33,7 +69,7 @@ function actions(l) {
     a.href = 'login.html';
     box.append(a);
   } else if (user.role === 'buyer') {
-    box.append(el('p', 'muted', 'The inquiry form goes here (next step).'));
+    box.append(inquiryForm(l));
   } else if (user.role === 'farmer' && user.id === l.seller_id) {
     const edit = el('a', 'btn', 'Edit listing');
     edit.href = `listing-form.html?id=${l.id}`;
@@ -46,7 +82,7 @@ function actions(l) {
     const del = el('button', 'danger', 'Delete');
     del.onclick = async () => {
       if (!confirm('Delete this listing?')) return;
-      try { await api(`/listings/${l.id}`, { method: 'DELETE' }); location.href = 'listings.html'; }
+      try { await api(`/listings/${l.id}`, { method: 'DELETE' }); location.href = 'my-listings.html'; }
       catch (err) { showMessage(msg, errorText(err)); }
     };
     box.append(edit, sold, del);

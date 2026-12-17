@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="wide">
+  <h1>Inquiry inbox</h1>
+  <label for="status">Show</label>
+  <select id="status">
+    <option value="">All</option>
+    <option value="pending">Pending</option>
+    <option value="accepted">Accepted</option>
+    <option value="declined">Declined</option>
+  </select>
+  <div id="msg" class="msg"></div>
+  <div id="list" class="grid"></div>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { requireLogin } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { el, statusBadge, when } from './js/listing-ui.js';
+
+renderNavbar();
+if (requireLogin(['farmer'])) {
+  const list = document.getElementById('list');
+  const msg = document.getElementById('msg');
+  const filter = document.getElementById('status');
+
+  async function respond(i, status) {
+    let note = null;
+    if (status === 'declined') {
+      note = prompt('Reason for declining (optional):');
+      if (note === null) return; // cancelled
+    }
+    try {
+      await api(`/inquiries/${i.id}`, { method: 'PATCH', body: { status, note } });
+      load();
+    } catch (err) {
+      showMessage(msg, errorText(err)); // e.g. "Only 20 remaining..."
+    }
+  }
+
+  function row(i) {
+    const card = el('div', `card${i.status === 'declined' ? ' soldout' : ''}`);
+    card.append(
+      el('h3', '', i.produce_name + (i.variety ? ` (${i.variety})` : '')),
+      el('div', 'muted', `From ${i.buyer_name}${i.buyer_market ? ' · ' + i.buyer_market : ''} · ${when(i.created_at)}`),
+      el('div', 'price', `Wants ${i.quantity_requested} ${i.unit}`),
+      el('div', 'muted', `${i.stock_remaining} ${i.unit} in stock`),
+      statusBadge(i.status)
+    );
+    if (i.message) card.append(el('p', '', `Message: ${i.message}`));
+    if (i.response_note) card.append(el('p', 'muted', `Note: ${i.response_note}`));
+    if (i.status === 'accepted' && i.buyer_phone) card.append(el('p', 'price', `Buyer phone: ${i.buyer_phone}`));
+    if (i.status === 'pending') {
+      const box = el('div', 'actions');
+      const yes = el('button', '', 'Accept');
+      yes.onclick = () => respond(i, 'accepted');
+      const no = el('button', 'secondary', 'Decline');
+      no.onclick = () => respond(i, 'declined');
+      box.append(yes, no);
+      card.append(box);
+    }
+    return card;
+  }
+
+  async function load() {
+    try {
+      msg.className = 'msg';
+      const q = filter.value ? `?status=${filter.value}` : '';
+      const { inquiries } = await api(`/me/inquiries/received${q}`);
+      list.replaceChildren(...inquiries.map(row));
+      if (!inquiries.length) list.append(el('p', 'muted', 'No inquiries to show.'));
+    } catch (err) {
+      showMessage(msg, errorText(err));
+    }
+  }
+  filter.onchange = load;
+  load();
+}
+</script>
+</body>
+</html>

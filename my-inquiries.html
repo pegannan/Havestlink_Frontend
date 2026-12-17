@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My inquiries | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="wide">
+  <h1>My inquiries</h1>
+  <div id="msg" class="msg"></div>
+  <div id="list" class="grid"></div>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { requireLogin } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { el, statusBadge, when } from './js/listing-ui.js';
+
+renderNavbar();
+if (requireLogin(['buyer'])) {
+  const list = document.getElementById('list');
+  const msg = document.getElementById('msg');
+
+  function row(i) {
+    const card = el('div', `card${i.status === 'declined' ? ' soldout' : ''}`);
+    const link = el('a', '', i.produce_name + (i.variety ? ` (${i.variety})` : ''));
+    link.href = `listing.html?id=${i.listing_id}`;
+    const title = el('h3');
+    title.append(link);
+    card.append(
+      title,
+      el('div', 'muted', `Asked for ${i.quantity_requested} ${i.unit} · seller ${i.seller_name}`),
+      el('div', 'muted', `Sent ${when(i.created_at)}`),
+      statusBadge(i.status)
+    );
+    if (i.message) card.append(el('p', '', `Your message: ${i.message}`));
+    if (i.response_note) card.append(el('p', '', `Seller's note: ${i.response_note}`));
+    if (i.status === 'accepted') {
+      card.append(el('p', 'price', i.seller_phone ? `Call the seller: ${i.seller_phone}` : 'Accepted. The seller will contact you.'));
+    }
+    return card;
+  }
+
+  api('/me/inquiries')
+    .then(({ inquiries }) => {
+      list.replaceChildren(...inquiries.map(row));
+      if (!inquiries.length) list.append(el('p', 'muted', 'You have not sent any inquiries yet.'));
+    })
+    .catch((err) => showMessage(msg, errorText(err)));
+}
+</script>
+</body>
+</html>

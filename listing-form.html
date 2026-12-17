@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listing form | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main>
+  <h1 id="title">Post a listing</h1>
+  <form id="form">
+    <label for="produce_name">Produce name</label>
+    <input id="produce_name" name="produce_name" required maxlength="100">
+    <label for="variety">Variety (optional)</label>
+    <input id="variety" name="variety" maxlength="100">
+    <div class="two">
+      <div><label for="quantity">Quantity</label>
+        <input id="quantity" name="quantity" type="number" min="0" step="any" required></div>
+      <div><label for="unit">Unit</label>
+        <input id="unit" name="unit" required maxlength="30" placeholder="kg, crate, bag"></div>
+    </div>
+    <label for="unit_price">Price per unit (GH₵)</label>
+    <input id="unit_price" name="unit_price" type="number" min="0.01" step="any" required>
+    <label for="market">Market / location</label>
+    <input id="market" name="market" required maxlength="150">
+    <label for="region">Region (optional)</label>
+    <input id="region" name="region" maxlength="100">
+    <label for="freshness">Freshness</label>
+    <select id="freshness" name="freshness">
+      <option value="fresh_harvest">Fresh Harvest</option>
+      <option value="sell_soon">Sell Soon / Perishable</option>
+      <option value="sold_out">Sold Out</option>
+    </select>
+    <div class="two">
+      <div><label for="available_from">Available from</label>
+        <input id="available_from" name="available_from" type="date"></div>
+      <div><label for="available_until">Available until</label>
+        <input id="available_until" name="available_until" type="date"></div>
+    </div>
+    <label for="low_stock_threshold">Low-stock warning at (optional)</label>
+    <input id="low_stock_threshold" name="low_stock_threshold" type="number" min="0" step="any" placeholder="Default: 20% of quantity">
+    <label for="notes">Notes (optional)</label>
+    <textarea id="notes" name="notes" rows="3" maxlength="500"></textarea>
+    <button type="submit">Save listing</button>
+    <div id="msg" class="msg"></div>
+  </form>
+  <p><a href="my-listings.html">Cancel</a></p>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { requireLogin } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+
+renderNavbar();
+const user = requireLogin(['farmer']);
+if (user) {
+  const form = document.getElementById('form');
+  const msg = document.getElementById('msg');
+  const f = form.elements;
+  const id = new URLSearchParams(location.search).get('id');
+  const editing = /^\d+$/.test(id || '');
+  const fields = ['produce_name', 'variety', 'quantity', 'unit', 'unit_price', 'market',
+    'region', 'freshness', 'available_from', 'available_until', 'low_stock_threshold', 'notes'];
+
+  if (!editing) {
+    // A brand-new listing cannot start as Sold Out
+    f.freshness.querySelector('option[value="sold_out"]').remove();
+  } else {
+    document.getElementById('title').textContent = 'Edit listing';
+    api(`/listings/${id}`, { auth: false })
+      .then(({ listing: l }) => {
+        if (l.seller_id !== user.id) { location.href = 'my-listings.html'; return; }
+        fields.forEach((k) => { f[k].value = l[k] ?? ''; });
+      })
+      .catch((err) => showMessage(msg, errorText(err)));
+  }
+
+  // Keep quantity and Sold Out in step (the server enforces this rule too)
+  f.freshness.addEventListener('change', () => {
+    if (f.freshness.value === 'sold_out') f.quantity.value = 0;
+  });
+  f.quantity.addEventListener('input', () => {
+    const q = Number(f.quantity.value);
+    if (editing && q === 0) f.freshness.value = 'sold_out';
+    else if (q > 0 && f.freshness.value === 'sold_out') f.freshness.value = 'fresh_harvest';
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    try {
+      const body = Object.fromEntries(new FormData(form));
+      await api(editing ? `/listings/${id}` : '/listings', {
+        method: editing ? 'PUT' : 'POST',
+        body,
+      });
+      location.href = 'my-listings.html';
+    } catch (err) {
+      showMessage(msg, errorText(err));
+      btn.disabled = false;
+    }
+  });
+}
+</script>
+</body>
+</html>

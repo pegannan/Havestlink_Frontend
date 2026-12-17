@@ -7,14 +7,29 @@ export const FRESH = {
   sold_out: ['Sold Out', 'out'],
 };
 
+// Inquiry status labels, reusing the badge colours above
+export const STATUS = {
+  pending: ['Pending', 'soon'],
+  accepted: ['Accepted', 'fresh'],
+  declined: ['Declined', 'out'],
+};
+
 export const money = (n) =>
   `GH₵${Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export const when = (t) =>
+  new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function el(tag, className, text) {
   const e = document.createElement(tag);
   if (className) e.className = className;
   if (text !== undefined) e.textContent = text;
   return e;
+}
+
+export function statusBadge(status) {
+  const [label, cls] = STATUS[status];
+  return el('span', `badge ${cls}`, label);
 }
 
 // Freshness badge, plus a "running low" badge when stock is low
