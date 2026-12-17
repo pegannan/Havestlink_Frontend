@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listings | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="wide">
+  <h1>Listings</h1>
+  <form id="filters" class="filters">
+    <div><label for="q">Search</label><input id="q" name="q" placeholder="tomatoes, Makola..."></div>
+    <div><label for="produce">Produce</label><input id="produce" name="produce"></div>
+    <div><label for="market">Market</label><input id="market" name="market"></div>
+    <div><label for="freshness">Freshness</label>
+      <select id="freshness" name="freshness">
+        <option value="">Any</option>
+        <option value="fresh_harvest">Fresh Harvest</option>
+        <option value="sell_soon">Sell Soon</option>
+        <option value="sold_out">Sold Out</option>
+      </select></div>
+    <div><label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        <option value="newest">Newest</option>
+        <option value="price_low">Price: low to high</option>
+        <option value="price_high">Price: high to low</option>
+      </select></div>
+    <button type="submit">Apply</button>
+  </form>
+  <p id="count" class="muted"></p>
+  <div id="msg" class="msg"></div>
+  <div id="grid" class="grid"></div>
+  <div class="pager">
+    <button id="prev" class="secondary">Previous</button>
+    <span id="pageinfo"></span>
+    <button id="next" class="secondary">Next</button>
+  </div>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { listingCard, el } from './js/listing-ui.js';
+
+renderNavbar();
+const form = document.getElementById('filters');
+const grid = document.getElementById('grid');
+const msg = document.getElementById('msg');
+const count = document.getElementById('count');
+const pageinfo = document.getElementById('pageinfo');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+let page = 1;
+
+async function load() {
+  const params = new URLSearchParams();
+  for (const [k, v] of new FormData(form)) if (v.trim()) params.set(k, v.trim());
+  params.set('page', page);
+  params.set('limit', 12);
+  try {
+    msg.className = 'msg';
+    const d = await api(`/listings?${params}`, { auth: false });
+    grid.replaceChildren(...d.listings.map(listingCard));
+    if (!d.listings.length) grid.append(el('p', 'muted', 'No listings match your filters.'));
+    count.textContent = `${d.total} listing${d.total === 1 ? '' : 's'}`;
+    pageinfo.textContent = `Page ${d.page} of ${Math.max(d.total_pages, 1)}`;
+    prev.disabled = d.page <= 1;
+    next.disabled = d.page >= d.total_pages;
+  } catch (err) {
+    showMessage(msg, errorText(err));
+  }
+}
+
+form.addEventListener('submit', (e) => { e.preventDefault(); page = 1; load(); });
+prev.onclick = () => { page--; load(); };
+next.onclick = () => { page++; load(); };
+load();
+</script>
+</body>
+</html>

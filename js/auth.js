@@ -19,7 +19,7 @@ export function clearSession() {
 // TEMPORARY: every role lands on profile.html until those pages exist.
 // Later change to: farmer -> my-listings.html, buyer -> listings.html, admin -> admin.html
 export function homePageFor(role) {
-  return 'profile.html';
+  return role === 'buyer' ? 'listings.html' : 'profile.html';
 }
 
 // Call at the top of a protected page. Sends visitors to login if needed.

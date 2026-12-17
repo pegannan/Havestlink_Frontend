@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listing | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="wide">
+  <p><a href="listings.html">&larr; All listings</a></p>
+  <div id="msg" class="msg"></div>
+  <div id="detail" class="panel"></div>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { getUser } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { el, badges, money } from './js/listing-ui.js';
+
+renderNavbar();
+const user = getUser();
+const detail = document.getElementById('detail');
+const msg = document.getElementById('msg');
+const id = new URLSearchParams(location.search).get('id');
+
+// What the viewer can DO depends on who they are (the server enforces it too)
+function actions(l) {
+  const box = el('div', 'actions');
+  if (!user) {
+    const a = el('a', 'btn', 'Log in to send an inquiry');
+    a.href = 'login.html';
+    box.append(a);
+  } else if (user.role === 'buyer') {
+    box.append(el('p', 'muted', 'The inquiry form goes here (next step).'));
+  } else if (user.role === 'farmer' && user.id === l.seller_id) {
+    const edit = el('a', 'btn', 'Edit listing');
+    edit.href = `listing-form.html?id=${l.id}`;
+    const sold = el('button', 'secondary', 'Mark Sold Out');
+    sold.onclick = async () => {
+      if (!confirm('Mark this listing as Sold Out? Pending requests will be declined.')) return;
+      try { await api(`/listings/${l.id}/sold-out`, { method: 'PATCH' }); load(); }
+      catch (err) { showMessage(msg, errorText(err)); }
+    };
+    const del = el('button', 'danger', 'Delete');
+    del.onclick = async () => {
+      if (!confirm('Delete this listing?')) return;
+      try { await api(`/listings/${l.id}`, { method: 'DELETE' }); location.href = 'listings.html'; }
+      catch (err) { showMessage(msg, errorText(err)); }
+    };
+    box.append(edit, sold, del);
+  }
+  return box;
+}
+
+function render(l) {
+  detail.replaceChildren(
+    el('h1', '', l.produce_name + (l.variety ? ` (${l.variety})` : '')),
+    el('div', 'price', `${money(l.unit_price)} / ${l.unit}`),
+    badges(l),
+    el('p', '', `Available: ${l.quantity} ${l.unit}`),
+    el('p', '', `Market: ${l.market}${l.region ? ', ' + l.region : ''}`),
+    el('p', '', `Seller: ${l.seller_name}`)
+  );
+  if (l.available_from || l.available_until) {
+    detail.append(el('p', '', `Available ${l.available_from || 'now'} to ${l.available_until || 'until sold'}`));
+  }
+  if (l.notes) detail.append(el('p', '', l.notes));
+  detail.append(actions(l));
+}
+
+async function load() {
+  if (!/^\d+$/.test(id || '')) return showMessage(msg, 'Listing not found');
+  try {
+    msg.className = 'msg';
+    render((await api(`/listings/${id}`, { auth: false })).listing);
+  } catch (err) {
+    showMessage(msg, errorText(err));
+  }
+}
+load();
+</script>
+</body>
+</html>
