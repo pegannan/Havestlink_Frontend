@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-harvest guides | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="wide">
+  <h1>Post-harvest &amp; storage guides</h1>
+  <p class="muted">Practical ways to dry, handle and store produce so less of it spoils.</p>
+  <form id="filters" class="filters">
+    <div><label for="q">Search</label><input id="q" name="q" placeholder="drying, weevils..."></div>
+    <div><label for="crop">Crop</label>
+      <select id="crop" name="crop"><option value="">All crops</option></select></div>
+    <div><label for="topic">Topic</label>
+      <select id="topic" name="topic">
+        <option value="">All topics</option>
+        <option value="drying">Drying</option>
+        <option value="crate_handling">Crate handling</option>
+        <option value="storage_conditions">Storage conditions</option>
+        <option value="reducing_spoilage">Reducing spoilage</option>
+      </select></div>
+    <button type="submit">Apply</button>
+  </form>
+  <p id="count" class="muted"></p>
+  <div id="msg" class="msg"></div>
+  <div id="list"></div>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { el } from './js/listing-ui.js';
+
+renderNavbar();
+const TOPIC_LABEL = {
+  drying: 'Drying', crate_handling: 'Crate handling', storage_conditions: 'Storage conditions',
+  reducing_spoilage: 'Reducing spoilage', general: 'General',
+};
+const form = document.getElementById('filters');
+const list = document.getElementById('list');
+const msg = document.getElementById('msg');
+const count = document.getElementById('count');
+let cropsLoaded = false;
+
+function card(g) {
+  const box = el('details', 'card');
+  const head = el('summary');
+  head.append(el('strong', '', g.title), el('span', 'badge fresh', g.crop), el('span', 'badge out', TOPIC_LABEL[g.topic]));
+  box.append(head, el('p', 'prose', g.body));
+  if (g.sources) box.append(el('p', 'muted', `Sources: ${g.sources}`));
+  return box;
+}
+
+async function load() {
+  const params = new URLSearchParams();
+  for (const [k, v] of new FormData(form)) if (v.trim()) params.set(k, v.trim());
+  try {
+    msg.className = 'msg';
+    const { guides } = await api(`/guides?${params}`, { auth: false });
+    list.replaceChildren(...guides.map(card));
+    if (!guides.length) list.append(el('p', 'muted', 'No guides match your search.'));
+    count.textContent = `${guides.length} guide${guides.length === 1 ? '' : 's'}`;
+    if (!cropsLoaded && !params.toString()) {
+      // Build the crop dropdown from the full, unfiltered list
+      [...new Set(guides.map((g) => g.crop))].forEach((c) => {
+        const o = el('option', '', c);
+        o.value = c;
+        document.getElementById('crop').append(o);
+      });
+      cropsLoaded = true;
+    }
+  } catch (err) {
+    showMessage(msg, errorText(err));
+  }
+}
+
+form.addEventListener('submit', (e) => { e.preventDefault(); load(); });
+load();
+</script>
+</body>
+</html>

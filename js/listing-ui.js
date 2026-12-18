@@ -27,6 +27,19 @@ export function el(tag, className, text) {
   return e;
 }
 
+// A picture stand-in: an emoji chosen from the produce name.
+// (Real photo uploads were left out on purpose, see DECISIONS.md.)
+const ICONS = [
+  ['tomato', '🍅'], ['maize', '🌽'], ['corn', '🌽'], ['cassava', '🥔'], ['plantain', '🍌'],
+  ['banana', '🍌'], ['yam', '🍠'], ['rice', '🌾'], ['pepper', '🌶️'], ['onion', '🧅'],
+  ['orange', '🍊'], ['pineapple', '🍍'], ['cocoa', '🍫'],
+];
+export function cropIcon(name) {
+  const lower = String(name).toLowerCase();
+  const hit = ICONS.find(([word]) => lower.includes(word));
+  return hit ? hit[1] : '🌱';
+}
+
 export function statusBadge(status) {
   const [label, cls] = STATUS[status];
   return el('span', `badge ${cls}`, label);
@@ -47,6 +60,7 @@ export function listingCard(l) {
   const a = el('a', `card${l.freshness === 'sold_out' ? ' soldout' : ''}`);
   a.href = `listing.html?id=${l.id}`;
   a.append(
+    el('div', 'thumb', cropIcon(l.produce_name)),
     el('h3', '', l.produce_name + (l.variety ? ` (${l.variety})` : '')),
     el('div', 'price', `${money(l.unit_price)} / ${l.unit}`),
     el('div', 'muted', l.market + (l.region ? `, ${l.region}` : '')),

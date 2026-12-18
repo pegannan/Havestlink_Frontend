@@ -9,25 +9,41 @@
 <body>
 <nav id="nav"></nav>
 <main class="wide">
-  <h1>Listings</h1>
-  <form id="filters" class="filters">
-    <div><label for="q">Search</label><input id="q" name="q" placeholder="tomatoes, Makola..."></div>
-    <div><label for="produce">Produce</label><input id="produce" name="produce"></div>
-    <div><label for="market">Market</label><input id="market" name="market"></div>
-    <div><label for="freshness">Freshness</label>
-      <select id="freshness" name="freshness">
-        <option value="">Any</option>
-        <option value="fresh_harvest">Fresh Harvest</option>
-        <option value="sell_soon">Sell Soon</option>
-        <option value="sold_out">Sold Out</option>
-      </select></div>
-    <div><label for="sort">Sort by</label>
-      <select id="sort" name="sort">
-        <option value="newest">Newest</option>
-        <option value="price_low">Price: low to high</option>
-        <option value="price_high">Price: high to low</option>
-      </select></div>
-    <button type="submit">Apply</button>
+  <h1>Marketplace</h1>
+  <form id="filters" style="background:none;border:0;padding:0">
+    <!-- The search bar is just a search bar. Everything else sits below it. -->
+    <div class="searchbar">
+      <input id="q" name="q" type="search" placeholder="Search produce, market or location..." aria-label="Search">
+    </div>
+    <input type="hidden" id="produce" name="produce">
+    <div id="chips" class="chips"></div>
+
+    <details id="panel" class="filter-panel">
+      <summary>Filters &amp; sort</summary>
+      <div class="filter-grid">
+        <div><label for="location">Location</label>
+          <input id="location" name="location" placeholder="Market or region"></div>
+        <div><label for="min_price">Min price (GH₵)</label>
+          <input id="min_price" name="min_price" type="number" min="0" step="any"></div>
+        <div><label for="max_price">Max price (GH₵)</label>
+          <input id="max_price" name="max_price" type="number" min="0" step="any"></div>
+        <div><label for="freshness">Freshness</label>
+          <select id="freshness" name="freshness">
+            <option value="">Any</option>
+            <option value="fresh_harvest">Fresh Harvest</option>
+            <option value="sell_soon">Sell Soon</option>
+            <option value="sold_out">Sold Out</option>
+          </select></div>
+        <div><label for="sort">Sort by</label>
+          <select id="sort" name="sort">
+            <option value="newest">Newest</option>
+            <option value="price_low">Price: low to high</option>
+            <option value="price_high">Price: high to low</option>
+          </select></div>
+        <button type="submit">Apply</button>
+        <button type="button" id="clear" class="secondary">Clear</button>
+      </div>
+    </details>
   </form>
   <p id="count" class="muted"></p>
   <div id="msg" class="msg"></div>
@@ -51,9 +67,31 @@ const count = document.getElementById('count');
 const pageinfo = document.getElementById('pageinfo');
 const prev = document.getElementById('prev');
 const next = document.getElementById('next');
+const chips = document.getElementById('chips');
 let page = 1;
 
+// On phones the filter panel starts closed to save space; on bigger screens it starts open
+if (matchMedia('(min-width: 720px)').matches) document.getElementById('panel').open = true;
+
+// Crop chips act as a quick filter on the hidden "produce" field
+const CROPS = ['All', 'Tomatoes', 'Maize', 'Cassava', 'Plantain', 'Yam', 'Rice'];
+function drawChips() {
+  const current = form.elements.produce.value || 'All';
+  chips.replaceChildren(...CROPS.map((crop) => {
+    const b = el('button', `chip${crop === current ? ' on' : ''}`, crop);
+    b.type = 'button';
+    b.onclick = () => {
+      form.elements.produce.value = crop === 'All' ? '' : crop;
+      drawChips();
+      page = 1;
+      load();
+    };
+    return b;
+  }));
+}
+
 async function load() {
+  // Only send filters the visitor actually filled in
   const params = new URLSearchParams();
   for (const [k, v] of new FormData(form)) if (v.trim()) params.set(k, v.trim());
   params.set('page', page);
@@ -73,8 +111,18 @@ async function load() {
 }
 
 form.addEventListener('submit', (e) => { e.preventDefault(); page = 1; load(); });
+document.getElementById('clear').onclick = () => { form.reset(); drawChips(); page = 1; load(); };
+
+// Search as you type, but wait for a short pause so we don't ask the server on every key
+let timer;
+document.getElementById('q').addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { page = 1; load(); }, 400);
+});
+
 prev.onclick = () => { page--; load(); };
 next.onclick = () => { page++; load(); };
+drawChips();
 load();
 </script>
 </body>
