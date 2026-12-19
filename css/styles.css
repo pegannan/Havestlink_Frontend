@@ -86,3 +86,9 @@ details.card summary .badge{margin-left:8px}
   h1{font-size:2rem}
   main{margin:24px auto}
 }
+
+[hidden]{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.stat{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:1.8rem;color:var(--green)}
+label input,label select,label textarea{font-weight:400}

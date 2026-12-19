@@ -20,8 +20,8 @@ export function clearSession() {
 // Later change to: farmer -> my-listings.html, buyer -> listings.html, admin -> admin.html
 export function homePageFor(role) {
   if (role === 'farmer') return 'my-listings.html';
-  if (role === 'buyer') return 'listings.html';
-  return 'profile.html'; // admin, until admin.html exists
+  if (role === 'admin') return 'admin.html';
+  return 'listings.html'; // buyers
 }
 
 // Call at the top of a protected page. Sends visitors to login if needed.

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | HarvestLink</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="wide">
+  <h1>Admin dashboard</h1>
+  <div id="tabs" class="chips"></div>
+  <div id="msg" class="msg"></div>
+
+  <section id="overview"></section>
+
+  <section id="listings" hidden>
+    <label for="status">Show</label>
+    <select id="status">
+      <option value="live">Live listings</option>
+      <option value="removed">Removed listings</option>
+      <option value="all">All</option>
+    </select>
+    <div id="listWrap" class="grid"></div>
+  </section>
+
+  <section id="guides" hidden>
+    <button id="addGuide">+ Add a guide</button>
+    <div id="guideEditor"></div>
+    <div id="guideWrap" class="grid"></div>
+  </section>
+</main>
+<script type="module">
+import { api } from './js/api.js';
+import { requireLogin } from './js/auth.js';
+import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { el, money } from './js/listing-ui.js';
+
+renderNavbar();
+if (requireLogin(['admin'])) {
+  const $ = (id) => document.getElementById(id);
+  const msg = $('msg');
+  const fail = (err) => showMessage(msg, errorText(err));
+
+  // ----- Tabs -----
+  const TABS = { overview: loadOverview, listings: loadListings, guides: loadGuides };
+  function showTab(name) {
+    msg.className = 'msg';
+    for (const key of Object.keys(TABS)) $(key).hidden = key !== name;
+    $('tabs').replaceChildren(...Object.keys(TABS).map((key) => {
+      const b = el('button', `chip${key === name ? ' on' : ''}`, key[0].toUpperCase() + key.slice(1));
+      b.type = 'button';
+      b.onclick = () => showTab(key);
+      return b;
+    }));
+    TABS[name]().catch(fail);
+  }
+
+  // ----- A small form builder, used for editing listings and guides -----
+  // fields: [{ key, label, type?, options?, rows? }]
+  function editor(fields, values, onSave, onCancel) {
+    const form = el('form');
+    const inputs = {};
+    for (const f of fields) {
+      const input = el(f.type === 'textarea' ? 'textarea' : f.options ? 'select' : 'input');
+      if (f.options) f.options.forEach(([v, text]) => { const o = el('option', '', text); o.value = v; input.append(o); });
+      if (f.type === 'number') Object.assign(input, { type: 'number', step: 'any', min: '0' });
+      if (f.type === 'textarea') input.rows = f.rows || 3;
+      input.value = values[f.key] ?? '';
+      inputs[f.key] = input;
+      const label = el('label');
+      label.append(f.label, input);
+      form.append(label);
+    }
+    const save = el('button', '', 'Save');
+    save.type = 'submit';
+    const cancel = el('button', 'secondary', 'Cancel');
+    cancel.type = 'button';
+    cancel.onclick = onCancel;
+    form.append(save, cancel);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      save.disabled = true;
+      try {
+        await onSave(Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])));
+      } catch (err) { fail(err); save.disabled = false; }
+    };
+    return form;
+  }
+
+  // ----- Overview: the summary counts -----
+  async function loadOverview() {
+    const s = await api('/admin/summary');
+    const tile = (label, value) => {
+      const t = el('div', 'stat');
+      t.append(el('b', '', String(value)), el('span', 'muted', label));
+      return t;
+    };
+    const grid = el('div', 'stats');
+    grid.append(
+      tile('Active listings', s.active_listings), tile('Inquiries placed', s.inquiries_placed),
+      tile('Pending inquiries', s.pending_inquiries), tile('Low-stock listings', s.low_stock),
+      tile('Farmers', s.users_by_role.farmer), tile('Buyers', s.users_by_role.buyer),
+      tile('Admins', s.users_by_role.admin)
+    );
+    $('overview').replaceChildren(grid);
+  }
+
+  // ----- Listings: review, edit, remove -----
+  const LISTING_FIELDS = [
+    { key: 'produce_name', label: 'Produce name' }, { key: 'variety', label: 'Variety' },
+    { key: 'unit_price', label: 'Unit price (GH₵)', type: 'number' }, { key: 'market', label: 'Market' },
+    { key: 'region', label: 'Region' }, { key: 'notes', label: 'Notes', type: 'textarea' },
+  ];
+
+  function listingCard(l) {
+    const card = el('div', `card${l.removed ? ' soldout' : ''}`);
+    const view = () => {
+      card.replaceChildren(
+        el('h3', '', l.produce_name + (l.variety ? ` (${l.variety})` : '')),
+        el('div', 'price', `${money(l.unit_price)} / ${l.unit}`),
+        el('div', 'muted', `${l.market} · seller ${l.seller_name} (${l.seller_email})`),
+        el('div', 'muted', `${l.quantity} ${l.unit} · ${l.freshness.replace('_', ' ')}${l.removed ? ' · REMOVED' : ''}`)
+      );
+      if (l.removed) return;
+      const box = el('div', 'actions');
+      const edit = el('button', 'secondary', 'Edit');
+      edit.onclick = () => card.replaceChildren(editor(LISTING_FIELDS, l, async (v) => {
+        await api(`/admin/listings/${l.id}`, { method: 'PUT', body: v });
+        loadListings();
+      }, view));
+      const remove = el('button', 'danger', 'Remove');
+      remove.onclick = async () => {
+        if (!confirm('Remove this listing? Its pending inquiries will be declined.')) return;
+        try { await api(`/admin/listings/${l.id}`, { method: 'DELETE' }); loadListings(); } catch (err) { fail(err); }
+      };
+      box.append(edit, remove);
+      card.append(box);
+    };
+    view();
+    return card;
+  }
+
+  async function loadListings() {
+    const { listings } = await api(`/admin/listings?status=${$('status').value}`);
+    $('listWrap').replaceChildren(...listings.map(listingCard));
+    if (!listings.length) $('listWrap').append(el('p', 'muted', 'Nothing here.'));
+  }
+  $('status').onchange = () => loadListings().catch(fail);
+
+  // ----- Guides: add, edit, delete -----
+  const GUIDE_FIELDS = [
+    { key: 'title', label: 'Title' }, { key: 'crop', label: 'Crop (or General)' },
+    { key: 'topic', label: 'Topic', options: [['drying', 'Drying'], ['crate_handling', 'Crate handling'],
+      ['storage_conditions', 'Storage conditions'], ['reducing_spoilage', 'Reducing spoilage'], ['general', 'General']] },
+    { key: 'body', label: 'Guide text', type: 'textarea', rows: 8 },
+    { key: 'sources', label: 'Sources', type: 'textarea' },
+  ];
+  const closeEditor = () => $('guideEditor').replaceChildren();
+
+  $('addGuide').onclick = () => {
+    $('guideEditor').replaceChildren(editor(GUIDE_FIELDS, { topic: 'general' }, async (v) => {
+      await api('/admin/guides', { method: 'POST', body: v });
+      closeEditor();
+      loadGuides();
+    }, closeEditor));
+  };
+
+  function guideCard(g) {
+    const card = el('div', 'card');
+    const view = () => {
+      card.replaceChildren(el('h3', '', g.title), el('div', 'muted', `${g.crop} · ${g.topic.replace('_', ' ')}`));
+      const box = el('div', 'actions');
+      const edit = el('button', 'secondary', 'Edit');
+      edit.onclick = () => card.replaceChildren(editor(GUIDE_FIELDS, g, async (v) => {
+        await api(`/admin/guides/${g.id}`, { method: 'PUT', body: v });
+        loadGuides();
+      }, view));
+      const del = el('button', 'danger', 'Delete');
+      del.onclick = async () => {
+        if (!confirm('Delete this guide?')) return;
+        try { await api(`/admin/guides/${g.id}`, { method: 'DELETE' }); loadGuides(); } catch (err) { fail(err); }
+      };
+      box.append(edit, del);
+      card.append(box);
+    };
+    view();
+    return card;
+  }
+
+  async function loadGuides() {
+    const { guides } = await api('/guides', { auth: false });
+    $('guideWrap').replaceChildren(...guides.map(guideCard));
+  }
+
+  showTab('overview');
+}
+</script>
+</body>
+</html>
