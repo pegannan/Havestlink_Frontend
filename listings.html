@@ -3,14 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Listings | HarvestLink</title>
+<title>Marketplace | HarvestLink</title>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <nav id="nav"></nav>
 <main class="wide">
-  <h1>Marketplace</h1>
-  <form id="filters" style="background:none;border:0;padding:0">
+  <h1>What are you looking for today?</h1>
+  <p class="muted">Fresh produce straight from farmers across Ghana. Search, compare prices and send an inquiry.</p>
+
+  <form id="filters" class="plain-form">
     <!-- The search bar is just a search bar. Everything else sits below it. -->
     <div class="searchbar">
       <input id="q" name="q" type="search" placeholder="Search produce, market or location..." aria-label="Search">
@@ -19,7 +21,7 @@
     <div id="chips" class="chips"></div>
 
     <details id="panel" class="filter-panel">
-      <summary>Filters &amp; sort</summary>
+      <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> Filters &amp; sort</summary>
       <div class="filter-grid">
         <div><label for="location">Location</label>
           <input id="location" name="location" placeholder="Market or region"></div>
@@ -40,18 +42,21 @@
             <option value="price_low">Price: low to high</option>
             <option value="price_high">Price: high to low</option>
           </select></div>
-        <button type="submit">Apply</button>
-        <button type="button" id="clear" class="secondary">Clear</button>
+      </div>
+      <div class="filter-actions">
+        <button type="button" id="clear" class="secondary sm">Clear</button>
+        <button type="submit" class="sm">Apply</button>
       </div>
     </details>
   </form>
+
   <p id="count" class="muted"></p>
   <div id="msg" class="msg"></div>
-  <div id="grid" class="grid"></div>
+  <div id="grid" class="listing-list"></div>
   <div class="pager">
-    <button id="prev" class="secondary">Previous</button>
+    <button id="prev" class="secondary sm">Previous</button>
     <span id="pageinfo"></span>
-    <button id="next" class="secondary">Next</button>
+    <button id="next" class="secondary sm">Next</button>
   </div>
 </main>
 <script type="module">
@@ -61,6 +66,7 @@ import { listingCard, el } from './js/listing-ui.js';
 
 renderNavbar();
 const form = document.getElementById('filters');
+const panel = document.getElementById('panel');
 const grid = document.getElementById('grid');
 const msg = document.getElementById('msg');
 const count = document.getElementById('count');
@@ -71,7 +77,7 @@ const chips = document.getElementById('chips');
 let page = 1;
 
 // On phones the filter panel starts closed to save space; on bigger screens it starts open
-if (matchMedia('(min-width: 720px)').matches) document.getElementById('panel').open = true;
+if (matchMedia('(min-width: 720px)').matches) panel.open = true;
 
 // Crop chips act as a quick filter on the hidden "produce" field
 const CROPS = ['All', 'Tomatoes', 'Maize', 'Cassava', 'Plantain', 'Yam', 'Rice'];
@@ -122,6 +128,13 @@ document.getElementById('q').addEventListener('input', () => {
 
 prev.onclick = () => { page--; load(); };
 next.onclick = () => { page++; load(); };
+
+// Arriving from the "Find produce" pop-up: fill the filters from the address (?q=...&produce=...&location=...)
+for (const [name, value] of new URLSearchParams(location.search)) {
+  if (form.elements[name]) form.elements[name].value = value;
+}
+if (form.elements.location.value) panel.open = true;
+
 drawChips();
 load();
 </script>

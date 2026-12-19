@@ -1,5 +1,6 @@
 // Shared helpers for showing listings. Built with textContent so
 // anything a farmer types is shown as text and never runs as code.
+import { getUser } from './auth.js';
 
 export const FRESH = {
   fresh_harvest: ['Fresh Harvest', 'fresh'],
@@ -27,17 +28,10 @@ export function el(tag, className, text) {
   return e;
 }
 
-// A picture stand-in: an emoji chosen from the produce name.
-// (Real photo uploads were left out on purpose, see DECISIONS.md.)
-const ICONS = [
-  ['tomato', '🍅'], ['maize', '🌽'], ['corn', '🌽'], ['cassava', '🥔'], ['plantain', '🍌'],
-  ['banana', '🍌'], ['yam', '🍠'], ['rice', '🌾'], ['pepper', '🌶️'], ['onion', '🧅'],
-  ['orange', '🍊'], ['pineapple', '🍍'], ['cocoa', '🍫'],
-];
-export function cropIcon(name) {
-  const lower = String(name).toLowerCase();
-  const hit = ICONS.find(([word]) => lower.includes(word));
-  return hit ? hit[1] : '🌱';
+export function icon(name) {
+  const i = el('i', `fa-solid ${name}`);
+  i.setAttribute('aria-hidden', 'true');
+  return i;
 }
 
 export function statusBadge(status) {
@@ -56,16 +50,81 @@ export function badges(l) {
   return wrap;
 }
 
-export function listingCard(l) {
-  const a = el('a', `card${l.freshness === 'sold_out' ? ' soldout' : ''}`);
-  a.href = `listing.html?id=${l.id}`;
-  a.append(
-    el('div', 'thumb', cropIcon(l.produce_name)),
-    el('h3', '', l.produce_name + (l.variety ? ` (${l.variety})` : '')),
-    el('div', 'price', `${money(l.unit_price)} / ${l.unit}`),
-    el('div', 'muted', l.market + (l.region ? `, ${l.region}` : '')),
-    el('div', 'muted', `${l.quantity} ${l.unit} available · ${l.seller_name}`),
-    badges(l)
+// ----- Pieces of the listing card -----
+
+// "<pin> Makola, Greater Accra"
+export function placeLine(l) {
+  const line = el('div', 'muted place');
+  line.append(icon('fa-location-dot'), l.market + (l.region ? `, ${l.region}` : ''));
+  return line;
+}
+
+// How much of the starting stock is left: a line of text and a coloured bar
+export function stockMeter(l) {
+  const percent = l.initial_quantity > 0
+    ? Math.min(100, Math.round((l.quantity / l.initial_quantity) * 100))
+    : 0;
+
+  const text = el('div', 'stock-line');
+  text.append(
+    el('span', '', `${l.quantity} of ${l.initial_quantity} ${l.unit} left`),
+    el('strong', '', `${percent}%`)
   );
-  return a;
+  const bar = el('div', 'bar');
+  const fill = el('div', `fill${percent <= 20 ? ' low' : percent <= 40 ? ' mid' : ''}`);
+  fill.style.width = `${percent}%`;
+  bar.append(fill);
+
+  const meter = el('div');
+  meter.append(text, bar);
+  return meter;
+}
+
+// Freshness tag (which also says Sold Out) and a low-stock tag
+export function tagRow(l) {
+  const row = el('div');
+  const [label, cls] = FRESH[l.freshness];
+  row.append(el('span', `badge ${cls}`, label));
+  if (l.stock_level === 'low') row.append(el('span', 'badge low', 'Low stock'));
+  return row;
+}
+
+// ----- The card shown on the marketplace -----
+export function listingCard(l) {
+  const user = getUser();
+  const soldOut = l.freshness === 'sold_out';
+  const card = el('article', `listing-item${soldOut ? ' dim' : ''}`);
+
+  const title = el('a', 'item-title', l.produce_name + (l.variety ? ` (${l.variety})` : ''));
+  title.href = `listing.html?id=${l.id}`;
+  const head = el('div', 'item-head');
+  head.append(title);
+
+  const seller = el('div', 'muted place');
+  seller.append(icon('fa-user'), l.seller_name);
+
+  // Only buyers (and visitors, who will be asked to log in) can send inquiries
+  let action;
+  if (soldOut) {
+    action = el('button', 'card-btn', 'Sold out');
+    action.disabled = true;
+  } else if (!user || user.role === 'buyer') {
+    action = el('a', 'btn card-btn');
+    action.href = `listing.html?id=${l.id}`;
+    action.append(icon('fa-paper-plane'), ' Make inquiry');
+  } else {
+    action = el('a', 'btn outline card-btn', 'View details');
+    action.href = `listing.html?id=${l.id}`;
+  }
+
+  card.append(
+    head,
+    el('div', 'price', `${money(l.unit_price)} / ${l.unit}`),
+    placeLine(l),
+    seller,
+    stockMeter(l),
+    tagRow(l),
+    action
+  );
+  return card;
 }

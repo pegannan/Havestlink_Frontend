@@ -9,76 +9,191 @@
 <body>
 <nav id="nav"></nav>
 <main class="wide">
-  <h1>My listings</h1>
-  <a class="btn" href="listing-form.html">+ Post a new listing</a>
-  <div id="banner"></div>
-  <div id="msg" class="msg"></div>
-  <div id="list" class="grid"></div>
+  <div id="stats" class="stats"></div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>My listings</h2>
+      <a class="btn" href="listing-form.html"><i class="fa-solid fa-plus" aria-hidden="true"></i> Post listing</a>
+    </div>
+    <div id="tabs" class="tabs" role="tablist"></div>
+    <div id="msg" class="msg"></div>
+    <div id="list" class="listing-list"></div>
+  </section>
 </main>
 <script type="module">
 import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
-import { renderNavbar, showMessage, errorText } from './js/ui.js';
-import { el, badges, money } from './js/listing-ui.js';
+import { renderNavbar, showMessage, errorText, wireDropdown } from './js/ui.js';
+import { el, money, FRESH } from './js/listing-ui.js';
 
 renderNavbar();
 if (requireLogin(['farmer'])) {
+  const statsBox = document.getElementById('stats');
+  const tabsBox = document.getElementById('tabs');
   const list = document.getElementById('list');
-  const banner = document.getElementById('banner');
   const msg = document.getElementById('msg');
 
-  const act = async (fn) => {
-    try { await fn(); load(); } catch (err) { showMessage(msg, errorText(err)); }
+  let all = [];          // every listing this farmer owns, removed ones included
+  let dealsClosed = 0;   // accepted inquiries
+  let currentTab = 'all';
+
+  const fail = (err) => showMessage(msg, errorText(err));
+  const icon = (name) => {
+    const i = el('i', `fa-solid ${name}`);
+    i.setAttribute('aria-hidden', 'true');
+    return i;
   };
 
-  function row(l) {
-    const card = el('div', `card${l.freshness === 'sold_out' ? ' soldout' : ''}`);
-    const link = el('a', '', l.produce_name + (l.variety ? ` (${l.variety})` : ''));
-    link.href = `listing.html?id=${l.id}`;
-    const title = el('h3');
-    title.append(link);
-    card.append(
-      title,
-      el('div', 'price', `${money(l.unit_price)} / ${l.unit}`),
-      el('div', 'muted', `${l.quantity} ${l.unit} left · ${l.market}`),
-      badges(l)
+  // "Active" means still for sale: not removed and not sold out
+  const isActive = (l) => !l.removed && l.freshness !== 'sold_out';
+  const TABS = [
+    ['all', 'All', 'fa-layer-group', () => true],
+    ['active', 'Active', 'fa-circle-check', isActive],
+    ['removed', 'Removed', 'fa-trash-can', (l) => l.removed],
+  ];
+
+  // ----- Summary tiles -----
+  function drawStats() {
+    const live = all.filter((l) => !l.removed);
+    const tile = (iconName, label, value) => {
+      const t = el('div', 'stat');
+      t.append(icon(iconName), el('b', '', String(value)), el('span', 'muted', label));
+      return t;
+    };
+    statsBox.replaceChildren(
+      tile('fa-box-open', 'Out of stock', live.filter((l) => l.freshness === 'sold_out').length),
+      tile('fa-triangle-exclamation', 'Running low', live.filter((l) => l.stock_level === 'low').length),
+      tile('fa-handshake', 'Deals closed', dealsClosed)
     );
-    if (l.pending_inquiries) {
-      const p = el('a', 'badge soon', `${l.pending_inquiries} pending request${l.pending_inquiries === 1 ? '' : 's'}`);
-      p.href = 'inbox.html';
-      card.append(p);
+  }
+
+  // ----- Filter tabs: All / Active / Removed -----
+  function drawTabs() {
+    tabsBox.replaceChildren(...TABS.map(([key, label, iconName, test]) => {
+      const tab = el('button', `tab${key === currentTab ? ' on' : ''}`);
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(key === currentTab));
+      tab.append(icon(iconName), label, el('span', 'tab-count', String(all.filter(test).length)));
+      tab.onclick = () => { currentTab = key; drawTabs(); drawList(); };
+      return tab;
+    }));
+  }
+
+  // ----- The three-dot menu on each card -----
+  async function run(request) {
+    try { await request(); load(); } catch (err) { fail(err); }
+  }
+
+  function menuFor(l) {
+    const wrap = el('div', 'item-menu');
+    const button = el('button', 'icon-btn');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Listing options');
+    button.append(icon('fa-ellipsis-vertical'));
+
+    const panel = el('div', 'dropdown');
+    panel.hidden = true;
+
+    const edit = el('a');
+    edit.href = `listing-form.html?id=${l.id}`;
+    edit.append(icon('fa-pen'), 'Edit listing');
+    panel.append(edit);
+
+    if (l.freshness !== 'sold_out') {
+      const sold = el('button');
+      sold.type = 'button';
+      sold.append(icon('fa-ban'), 'Mark as sold out');
+      sold.onclick = () => {
+        if (confirm('Mark this listing as sold out? Pending requests will be declined.')) {
+          run(() => api(`/listings/${l.id}/sold-out`, { method: 'PATCH' }));
+        }
+      };
+      panel.append(sold);
     }
 
-    const box = el('div', 'actions');
-    const edit = el('a', 'btn', 'Edit');
-    edit.href = `listing-form.html?id=${l.id}`;
-    box.append(edit);
-    if (l.freshness !== 'sold_out') {
-      const sold = el('button', 'secondary', 'Mark Sold Out');
-      sold.onclick = () =>
-        confirm('Mark as Sold Out? Pending requests will be declined.') &&
-        act(() => api(`/listings/${l.id}/sold-out`, { method: 'PATCH' }));
-      box.append(sold);
+    const del = el('button', 'danger-item');
+    del.type = 'button';
+    del.append(icon('fa-trash-can'), 'Delete listing');
+    del.onclick = () => {
+      if (confirm('Delete this listing?')) run(() => api(`/listings/${l.id}`, { method: 'DELETE' }));
+    };
+    panel.append(del);
+
+    wireDropdown(button, panel);
+    wrap.append(button, panel);
+    return wrap;
+  }
+
+  // ----- One listing card -----
+  function card(l) {
+    const dim = l.removed || l.freshness === 'sold_out';
+    const item = el('article', `listing-item${dim ? ' dim' : ''}`);
+
+    const head = el('div', 'item-head');
+    const title = el('a', 'item-title', l.produce_name + (l.variety ? ` (${l.variety})` : ''));
+    title.href = `listing.html?id=${l.id}`;
+    head.append(title);
+    if (!l.removed) head.append(menuFor(l)); // removed listings are read-only
+
+    const place = el('div', 'muted place');
+    place.append(icon('fa-location-dot'), l.market + (l.region ? `, ${l.region}` : ''));
+
+    // How much of the starting stock is left, as a bar and a percentage
+    const percent = l.initial_quantity > 0
+      ? Math.min(100, Math.round((l.quantity / l.initial_quantity) * 100))
+      : 0;
+    const stockLine = el('div', 'stock-line');
+    stockLine.append(
+      el('span', '', `${l.quantity} of ${l.initial_quantity} ${l.unit} left`),
+      el('strong', '', `${percent}%`)
+    );
+    const bar = el('div', 'bar');
+    const fill = el('div', `fill${percent <= 20 ? ' low' : percent <= 40 ? ' mid' : ''}`);
+    fill.style.width = `${percent}%`;
+    bar.append(fill);
+
+    // Tags: freshness (which also says Sold Out), low stock, removed, waiting requests
+    const tags = el('div');
+    const [freshLabel, freshClass] = FRESH[l.freshness];
+    tags.append(el('span', `badge ${freshClass}`, freshLabel));
+    if (l.stock_level === 'low' && !l.removed) tags.append(el('span', 'badge low', 'Low stock'));
+    if (l.removed) tags.append(el('span', 'badge out', 'Removed'));
+    if (l.pending_inquiries && !l.removed) {
+      const pending = el('a', 'badge soon', `${l.pending_inquiries} pending request${l.pending_inquiries === 1 ? '' : 's'}`);
+      pending.href = 'inbox.html';
+      tags.append(pending);
     }
-    const del = el('button', 'danger', 'Delete');
-    del.onclick = () =>
-      confirm('Delete this listing?') && act(() => api(`/listings/${l.id}`, { method: 'DELETE' }));
-    box.append(del);
-    card.append(box);
-    return card;
+
+    item.append(head, el('div', 'price', `${money(l.unit_price)} / ${l.unit}`), place, stockLine, bar, tags);
+    return item;
+  }
+
+  function drawList() {
+    const test = TABS.find(([key]) => key === currentTab)[3];
+    const shown = all.filter(test);
+    list.replaceChildren(...shown.map(card));
+    if (!shown.length) {
+      const empty = { all: 'You have no listings yet. Post your first one.', active: 'Nothing is for sale right now.', removed: 'No removed listings.' };
+      list.append(el('p', 'muted', empty[currentTab]));
+    }
   }
 
   async function load() {
     try {
       msg.className = 'msg';
-      const { listings } = await api('/listings/mine');
-      list.replaceChildren(...listings.map(row));
-      if (!listings.length) list.append(el('p', 'muted', 'You have no listings yet.'));
-      const low = listings.filter((l) => l.stock_level === 'low').length;
-      banner.textContent = low ? `${low} listing${low === 1 ? ' is' : 's are'} running low on stock.` : '';
-      banner.className = low ? 'banner' : '';
+      const [mine, accepted] = await Promise.all([
+        api('/listings/mine'),
+        api('/me/inquiries/received?status=accepted'),
+      ]);
+      all = mine.listings;
+      dealsClosed = accepted.inquiries.length;
+      drawStats();
+      drawTabs();
+      drawList();
     } catch (err) {
-      showMessage(msg, errorText(err));
+      fail(err);
     }
   }
   load();

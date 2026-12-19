@@ -9,33 +9,59 @@
 <body>
 <nav id="nav"></nav>
 <main>
-  <h1>My profile</h1>
-  <p id="who"></p>
+  <h1 id="title">My profile</h1>
+  <div id="welcome" class="banner welcome" hidden>
+    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+    Your account is ready. Check your details and fill in anything missing, or skip this for now.
+  </div>
+  <p id="who" class="muted"></p>
   <form id="form">
     <label for="name">Full name</label>
     <input id="name" name="name" required maxlength="100">
-    <label for="region">Region</label>
-    <input id="region" name="region" maxlength="100">
-    <label for="market">Preferred market</label>
-    <input id="market" name="market" maxlength="150">
     <label for="phone">Phone</label>
-    <input id="phone" name="phone" maxlength="30">
+    <input id="phone" name="phone" type="tel" maxlength="30">
+    <label for="region">Region</label>
+    <input id="region" name="region" list="regions" maxlength="100" placeholder="Start typing, e.g. Ashanti">
+    <datalist id="regions">
+      <option>Ahafo</option><option>Ashanti</option><option>Bono</option><option>Bono East</option>
+      <option>Central</option><option>Eastern</option><option>Greater Accra</option><option>North East</option>
+      <option>Northern</option><option>Oti</option><option>Savannah</option><option>Upper East</option>
+      <option>Upper West</option><option>Volta</option><option>Western</option><option>Western North</option>
+    </datalist>
+    <label for="market">Preferred market</label>
+    <input id="market" name="market" maxlength="150" placeholder="e.g. Techiman, Makola">
     <label for="bio">About me</label>
     <textarea id="bio" name="bio" rows="4" maxlength="500"></textarea>
-    <button type="submit">Save changes</button>
+    <div class="actions">
+      <button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save</button>
+      <button type="button" id="skip" class="secondary" hidden>Skip for now</button>
+    </div>
     <div id="msg" class="msg"></div>
   </form>
 </main>
 <script type="module">
 import { api } from './js/api.js';
-import { requireLogin, saveSession, getToken } from './js/auth.js';
+import { requireLogin, saveSession, getToken, homePageFor } from './js/auth.js';
 import { renderNavbar, showMessage, errorText } from './js/ui.js';
 
 renderNavbar();
-if (requireLogin()) {
+const user = requireLogin();
+if (user) {
   const form = document.getElementById('form');
   const msg = document.getElementById('msg');
-  const fields = ['name', 'region', 'market', 'phone', 'bio'];
+  const fields = ['name', 'phone', 'region', 'market', 'bio'];
+
+  // Brand new accounts arrive here with ?welcome=1 straight after registering
+  const isWelcome = new URLSearchParams(location.search).has('welcome');
+  const goHome = () => { location.href = homePageFor(user.role); };
+
+  if (isWelcome) {
+    document.getElementById('welcome').hidden = false;
+    document.getElementById('title').textContent = `Welcome, ${user.name.split(' ')[0]}`;
+    const skip = document.getElementById('skip');
+    skip.hidden = false;
+    skip.onclick = goHome;
+  }
 
   const fill = (u) => {
     fields.forEach((k) => { form.elements[k].value = u[k] || ''; });
@@ -50,7 +76,9 @@ if (requireLogin()) {
       const body = Object.fromEntries(new FormData(form));
       const d = await api('/me', { method: 'PUT', body });
       saveSession(getToken(), d.user);
+      if (isWelcome) return goHome(); // details confirmed, carry on to their home page
       fill(d.user);
+      renderNavbar();
       showMessage(msg, 'Profile saved', 'ok');
     } catch (err) {
       showMessage(msg, errorText(err));
