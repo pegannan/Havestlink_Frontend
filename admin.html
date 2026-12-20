@@ -34,6 +34,8 @@
     <div id="guideWrap" class="grid"></div>
   </section>
 </main>
+
+
 <script type="module">
 import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
@@ -46,7 +48,7 @@ if (requireLogin(['admin'])) {
   const msg = $('msg');
   const fail = (err) => showMessage(msg, errorText(err));
 
-  // ----- Tabs -----
+  // Tabs -----
   // The summary is always on show, so only listings and guides are tabs
   const TABS = { listings: loadListings, guides: loadGuides };
   function showTab(name) {

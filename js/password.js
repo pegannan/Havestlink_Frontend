@@ -1,5 +1,3 @@
-// Adds a show / hide button to a password field.
-// The input is wrapped so the eye icon can sit inside the box on the right.
 
 export function addPasswordToggle(input) {
   const wrap = document.createElement('div');
@@ -18,6 +16,7 @@ export function addPasswordToggle(input) {
   icon.setAttribute('aria-hidden', 'true');
   button.append(icon);
 
+  // Adds a show / hide button to a password field.
   button.addEventListener('click', () => {
     const showing = input.type === 'password'; // are we about to reveal it?
     input.type = showing ? 'text' : 'password';

@@ -10,7 +10,6 @@
 <nav id="nav"></nav>
 <main class="wide">
   <h1>What are you looking for today?</h1>
-  <p class="muted">Fresh produce straight from farmers across Ghana. Search, compare prices and send an inquiry.</p>
 
   <form id="filters" class="plain-form">
     <!-- The search bar is just a search bar. Everything else sits below it. -->
@@ -70,7 +69,7 @@ const pager = document.getElementById('pager');
 const chips = document.getElementById('chips');
 let page = 1;
 
-// On phones the filter panel starts closed to save space; on bigger screens it starts open
+// On phones the filter panel starts closed to save space, on bigger screens it starts open
 if (matchMedia('(min-width: 720px)').matches) panel.open = true;
 
 // Crop chips act as a quick filter on the hidden "produce" field
@@ -90,10 +89,10 @@ function drawChips() {
   }));
 }
 
-// ----- Pagination: an arrow, three page numbers, an arrow -----
+// Pagination
 function goToPage(n) {
   page = n;
-  // Bring the top of the results back into view, since the old position would be the bottom
+  // Bring the top of the results back into view
   load().then(() => count.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
 
@@ -148,7 +147,7 @@ async function load() {
 form.addEventListener('submit', (e) => { e.preventDefault(); page = 1; load(); });
 document.getElementById('clear').onclick = () => { form.reset(); drawChips(); page = 1; load(); };
 
-// Search as you type, but wait for a short pause so we don't ask the server on every key
+// Search as you type
 let timer;
 document.getElementById('q').addEventListener('input', () => {
   clearTimeout(timer);
@@ -156,7 +155,7 @@ document.getElementById('q').addEventListener('input', () => {
 });
 
 
-// Arriving from the "Find produce" pop-up: fill the filters from the address (?q=...&produce=...&location=...)
+// From"Find produce" pop-up
 for (const [name, value] of new URLSearchParams(location.search)) {
   if (form.elements[name]) form.elements[name].value = value;
 }

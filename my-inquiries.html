@@ -43,7 +43,7 @@ if (requireLogin(['buyer'])) {
     ['declined', 'Declined', 'fa-circle-xmark'],
   ];
 
-  // ----- Pop-ups (edit and track) share one small helper -----
+  // Pop-ups (edit and track) 
   function openSheet(content) {
     const sheet = el('dialog', 'sheet');
     const close = el('button', 'icon-btn close');
@@ -59,7 +59,7 @@ if (requireLogin(['buyer'])) {
     return sheet;
   }
 
-  // ----- Edit: only possible while the inquiry is pending -----
+  // Edit: only possible while the inquiry is pending 
   function openEdit(i) {
     const form = el('form');
     const warning = el('p', 'note warn');
@@ -101,7 +101,7 @@ if (requireLogin(['buyer'])) {
     };
   }
 
-  // ----- Track: the steps an inquiry goes through -----
+  // Track: the steps an inquiry goes through 
   function stepsFor(i) {
     const sent = { state: 'done', icon: 'fa-check', title: 'Inquiry sent', date: when(i.created_at), text: `You asked for ${i.quantity_requested} ${i.unit}.` };
 
@@ -151,7 +151,7 @@ if (requireLogin(['buyer'])) {
     openSheet(body);
   }
 
-  // ----- The three-dot menu on each card: edit and delete -----
+  // The three-dot menu on each card: edit and delete
   async function run(request) {
     try { await request(); load(); } catch (err) { fail(err); }
   }
@@ -194,7 +194,7 @@ if (requireLogin(['buyer'])) {
     return wrap;
   }
 
-  // ----- One inquiry card -----
+  // One inquiry card
   function card(i) {
     const item = el('article', `listing-item${i.status === 'declined' ? ' dim' : ''}`);
 
@@ -220,7 +220,6 @@ if (requireLogin(['buyer'])) {
     if (i.message) item.append(el('p', '', `Your message: ${i.message}`));
     if (i.response_note) item.append(el('p', 'muted', `Seller's note: ${i.response_note}`));
 
-    // Bottom buttons: track, and a way to call the seller once they have accepted
     const actions = el('div', 'item-actions');
     const track = el('button', 'secondary');
     track.type = 'button';
@@ -237,7 +236,7 @@ if (requireLogin(['buyer'])) {
     return item;
   }
 
-  // ----- Tabs, search and the list itself -----
+  // Tabs, search and the list itself 
   function matchesSearch(i) {
     const haystack = `${i.produce_name} ${i.variety || ''} ${i.seller_name} ${i.market}`.toLowerCase();
     return haystack.includes(searchText.toLowerCase());

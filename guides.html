@@ -66,8 +66,8 @@ function drawTopics() {
   }));
 }
 
-// A rough reading time, assuming about 200 words a minute
-const readingTime = (text) => Math.max(1, Math.round(text.split(/\s+/).length / 200));
+// A rough reading time, assuming about 100 words a minute
+const readingTime = (text) => Math.max(1, Math.round(text.split(/\s+/).length / 100));
 
 function guideCard(g) {
   const card = el('details', 'card guide');

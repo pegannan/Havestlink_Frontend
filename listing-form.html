@@ -48,6 +48,8 @@
   </form>
   <p><a href="my-listings.html">Cancel</a></p>
 </main>
+
+
 <script type="module">
 import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
@@ -77,7 +79,7 @@ if (user) {
       .catch((err) => showMessage(msg, errorText(err)));
   }
 
-  // Keep quantity and Sold Out in step (the server enforces this rule too)
+  // Keep quantity and Sold Out in step 
   f.freshness.addEventListener('change', () => {
     if (f.freshness.value === 'sold_out') f.quantity.value = 0;
   });

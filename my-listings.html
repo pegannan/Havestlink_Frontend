@@ -21,6 +21,8 @@
     <div id="list" class="listing-list"></div>
   </section>
 </main>
+
+
 <script type="module">
 import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
@@ -53,7 +55,7 @@ if (requireLogin(['farmer'])) {
     ['removed', 'Removed', 'fa-trash-can', (l) => l.removed],
   ];
 
-  // ----- Summary tiles -----
+  // Summary 
   function drawStats() {
     const live = all.filter((l) => !l.removed);
     const tile = (iconName, label, value) => {
@@ -68,7 +70,7 @@ if (requireLogin(['farmer'])) {
     );
   }
 
-  // ----- Filter tabs: All / Active / Removed -----
+  // Filter tabs: All / Active / Removed
   function drawTabs() {
     tabsBox.replaceChildren(...TABS.map(([key, label, iconName, test]) => {
       const tab = el('button', `tab${key === currentTab ? ' on' : ''}`);
@@ -81,7 +83,7 @@ if (requireLogin(['farmer'])) {
     }));
   }
 
-  // ----- The three-dot menu on each card -----
+  // The three-dot menu on each card
   async function run(request) {
     try { await request(); load(); } catch (err) { fail(err); }
   }
@@ -126,7 +128,7 @@ if (requireLogin(['farmer'])) {
     return wrap;
   }
 
-  // ----- One listing card -----
+  // One listing card 
   function card(l) {
     const dim = l.removed || l.freshness === 'sold_out';
     const item = el('article', `listing-item${dim ? ' dim' : ''}`);

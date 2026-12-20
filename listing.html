@@ -24,7 +24,7 @@ const detail = document.getElementById('detail');
 const msg = document.getElementById('msg');
 const id = new URLSearchParams(location.search).get('id');
 
-// Buyers only: ask the seller for some of the stock
+// Buyers only
 function inquiryForm(l) {
   if (l.freshness === 'sold_out') return el('p', 'muted', 'This listing is sold out.');
   const form = el('form');

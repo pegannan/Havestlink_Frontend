@@ -52,6 +52,8 @@
     <div id="msg" class="msg"></div>
   </form>
 </main>
+
+
 <script type="module">
 import { api } from './js/api.js';
 import { requireLogin, saveSession, getToken, homePageFor } from './js/auth.js';
@@ -64,7 +66,7 @@ if (user) {
   const msg = document.getElementById('msg');
   const fields = ['name', 'phone', 'region', 'market', 'bio'];
 
-  // Brand new accounts arrive here with ?welcome=1 straight after registering
+  // Brand new accounts arrive here 
   const isWelcome = new URLSearchParams(location.search).has('welcome');
   const goHome = () => { location.href = homePageFor(user.role); };
 

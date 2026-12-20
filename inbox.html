@@ -42,7 +42,7 @@ if (requireLogin(['farmer'])) {
       await api(`/inquiries/${i.id}`, { method: 'PATCH', body: { status, note } });
       load();
     } catch (err) {
-      showMessage(msg, errorText(err)); // e.g. "Only 20 remaining..."
+      showMessage(msg, errorText(err)); 
     }
   }
 

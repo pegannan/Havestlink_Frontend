@@ -41,6 +41,7 @@
   </form>
   <p>Already registered? <a href="login.html">Log in</a></p>
 </main>
+
 <script type="module">
 import { api } from './js/api.js';
 import { saveSession } from './js/auth.js';
@@ -85,6 +86,7 @@ form.addEventListener('submit', async (e) => {
     const body = Object.fromEntries(new FormData(form));
     const data = await api('/auth/register', { method: 'POST', auth: false, body });
     saveSession(data.token, data.user);
+    
     // New accounts go to the profile page first to check and complete their details
     location.href = 'profile.html?welcome=1';
   } catch (err) {

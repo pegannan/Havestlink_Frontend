@@ -4,14 +4,14 @@ import { getUser, clearSession, homePageFor } from './auth.js';
 // Remembers when a buyer last looked at their inquiries, so we only flag new answers
 const SEEN_KEY = 'hl_inquiries_seen';
 
-// On these pages the phone bottom bar and the back button would only get in the way
+// remove the phone bottom bar and back button from these pages
 const AUTH_PAGES = ['login.html', 'register.html'];
 
 // Crops offered as quick choices in the "Find produce" pop-up
 const FIND_CROPS = ['Tomatoes', 'Maize', 'Cassava', 'Plantain', 'Yam', 'Rice'];
 
-// Every menu entry is [label, page, Font Awesome icon]. A fourth item of true
-// marks the round "create" button in the phone bottom bar, and an optional fifth
+// Every menu entry is [label, page, Font Awesome icon]. 
+// A fourth item of true marks the round "create" button in the phone bottom bar, and an optional fifth
 // item is a function to run instead of simply following the link.
 const market = ['Marketplace', 'listings.html', 'fa-store'];
 const guides = ['Guides', 'guides.html', 'fa-book-open'];
@@ -26,7 +26,7 @@ const postProduce = ['Post produce', 'listing-form.html', 'fa-plus'];
 const createListing = [...postProduce, true];
 const findProduce = ['Find produce', 'listings.html', 'fa-magnifying-glass', true, openFindSheet];
 
-// Side menu on tablets and desktops. Farmers get "Post produce" first.
+// Side menu on tablets and desktops. 
 const MENUS = {
   farmer: [postProduce, market, myListings, farmerInbox, guides],
   buyer: [market, myInquiries, guides],
@@ -42,7 +42,7 @@ const BOTTOM_BARS = {
   guest: [market, guides, login, register],
 };
 
-// Where the inbox icon in the header leads
+// Where the inbox icon in the header leads fpr each role. Farmers see new requests, buyers see new responses.
 const INBOX_PAGE = { farmer: 'inbox.html', buyer: 'my-inquiries.html' };
 
 function make(tag, className, text) {
@@ -63,7 +63,7 @@ function logOut() {
   location.href = 'login.html';
 }
 
-// A link with an icon, used in the side menu, the profile menu and the bottom bar
+// the side menu, the profile menu and the bottom bar
 function iconLink([label, href, iconName, isCreate, onClick], here) {
   const a = make('a');
   a.href = href;
@@ -87,7 +87,7 @@ function iconLink([label, href, iconName, isCreate, onClick], here) {
   return a;
 }
 
-// Dropdowns: only one open at a time, closed by an outside click or Escape 
+// Dropdown, only one open at a time, closed by an outside click or Escape 
 let openDropdown = null;
 
 function closeDropdown() {
@@ -97,7 +97,7 @@ function closeDropdown() {
   openDropdown = null;
 }
 
-// Also used by the three-dot menus on listing cards
+// dropdowns also used by the three-dot menus on listing cards
 export function wireDropdown(button, panel) {
   button.setAttribute('aria-haspopup', 'true');
   button.setAttribute('aria-expanded', 'false');
@@ -113,7 +113,7 @@ export function wireDropdown(button, panel) {
   });
 }
 
-// ----- Side menu (the hamburger opens this) -----
+// Side menu (the hamburger opens this) -----
 let setSidebarOpen = () => {};
 
 function buildSidebar(role, here, user) {
