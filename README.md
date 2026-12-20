@@ -2,6 +2,12 @@
 
 **Project: Local Farmgate Price & Post-Harvest Spoilage Reducer.** CS3139 Web Technologies, Question 2.
 
+## Author
+
+Peggy Nana Adjoa Annan - 10022440272 
+Academic City University 
+CS3139 Web Technologies, 2026/2027
+
 ## Project overview
 
 Smallholder farmers and traders in Ghana often lack price information and lose produce to spoilage.
@@ -14,8 +20,6 @@ Three roles:
 - **Admin:** reviews, edits and removes listings, manages the guides, and sees summary counts.
 
 Beyond the brief: **automatic stock tracking** (I implemented stock drops when a seller accepts an inquiry, listings become Sold Out at zero, I added low-stock warnings and progress bars), an inbox badge that alerts new requests and answers, and a responsive layout for phones, tablets and desktops.
-
-Design choices are explained in [DECISONS.md](Decisions.md), and the AI contributionis in [AI_LOG.md](AI_LOG.md).
 
 ## Deployment links
 
@@ -93,6 +97,35 @@ be registered through the site
 - Database: PostgreSQL
 - Auth: bcrypt and JSON Web Tokens
 
+## Sample data
+
+The listings, prices, quantities, names and phone numbers in the demo are **invented sample data**, loaded by
+`scripts/seedDemo.js`. They are not real market prices. One tomato listing has a deliberately wrong price so the
+admin editing can be demonstrated.
+
+## Known limits and future work
+
+- No photo uploads (free hosting does not keep uploaded files).
+- No live chat between buyers and sellers. Phone numbers are shared once an inquiry is accepted.
+- Alerts are a number on the inbox icon for inquiry requests, not push notifications.
+
+## AI Accountability & Attribution Log
+
+I used AI tools as assistants but I am responsible for every line I submit. 
+
+| Task | AI tool | What I changed or contributed myself |
+|---|---|---|
+| Choosing a question and planning the work | - | I chose the question and added the automatic stock idea. |
+| Database design | Claude | Drafted the schema, created the tables and read each constraint. |
+| Accounts, listings and admin APIs | Claude | Tested the endpoints, including permission and ownership checks. |
+| Interface wireframes | - | I supplied the wireframes and decided which parts to adopt or leave out. |
+| Deployment | - | I set up the Render service, database and GitHub Pages myself. |
+
+### Personal reflection
+
+Building HarvestLink taught me to read error messages before changing code: my server would not start because the `utils` folder was outside `src`, and moving it fixed the "Cannot find module" crash. I also hit Render's limit of one free database per account while deploying, and I had to sort that out before the app could go live. My biggest design decision was making stock go down when a seller accepts an inquiry rather than when it is sent, so a pending request can never lock up stock that is still available.
+
+
 ## Installation (to run locally)
 
 You need Node.js 20 or newer, Git and PostgreSQL.
@@ -140,39 +173,3 @@ cd <frontend-folder>
 
 Open the folder in VS Code and run `listings.html` with the **Live Server** extension. The page address must
 appear in `CLIENT_ORIGIN` in the backend `.env`. The backend address is set in one place, `js/config.js`.
-
-## Sample data
-
-The listings, prices, quantities, names and phone numbers in the demo are **invented sample data**, loaded by
-`scripts/seedDemo.js`. They are not real market prices. One tomato listing has a deliberately wrong price so the
-admin editing can be demonstrated.
-
-## Known limits and future work
-
-- No photo uploads (free hosting does not keep uploaded files).
-- No live chat between buyers and sellers. Phone numbers are shared once an inquiry is accepted.
-- No "report a listing" button yet. Admins review listings from their dashboard.
-- Alerts are a number on the inbox icon, not push notifications.
-
-## AI Accountability & Attribution Log
-
-I used AI tools as assistants and I am responsible for every line I submit. A detailed log is in
-[AI_Log.md](AI_Log.md). Summary:
-
-| Task | AI tool | What I changed or contributed myself |
-|---|---|---|
-| Choosing a question and planning the work | - | I chose the question and added the automatic stock idea. |
-| Database design | Claude | Drafted the schema, created the tables and read each constraint. |
-| Accounts, listings and admin APIs | Claude | Tested the endpoints, including permission and ownership checks. |
-| Interface wireframes | - | I supplied the wireframes and decided which parts to adopt or leave out. |
-| Deployment | - | I set up the Render service, database and GitHub Pages myself. |
-
-### Personal reflection
-
-I had a great experience designing and building the Harvestlink web application. I faced some challenges like: my server wouldn't start because a folder was in the wrong root. I also had challenges building the render database. I was also at a crossroad deciding how the logc for stock counting and finally deciding that stock would go down on Accept and not when a request is sent.
-
-## Author
-
-Peggy Nana Adjoa Annan - 10022440272 
-Academic City University 
-CS3139 Web Technologies, 2026/2027
