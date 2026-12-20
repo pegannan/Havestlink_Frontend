@@ -53,16 +53,12 @@
   <p id="count" class="muted"></p>
   <div id="msg" class="msg"></div>
   <div id="grid" class="listing-list"></div>
-  <div class="pager">
-    <button id="prev" class="secondary sm">Previous</button>
-    <span id="pageinfo"></span>
-    <button id="next" class="secondary sm">Next</button>
-  </div>
+  <nav id="pager" class="pager" aria-label="Pages"></nav>
 </main>
 <script type="module">
 import { api } from './js/api.js';
 import { renderNavbar, showMessage, errorText } from './js/ui.js';
-import { listingCard, el } from './js/listing-ui.js';
+import { listingCard, el, icon } from './js/listing-ui.js';
 
 renderNavbar();
 const form = document.getElementById('filters');
@@ -70,9 +66,7 @@ const panel = document.getElementById('panel');
 const grid = document.getElementById('grid');
 const msg = document.getElementById('msg');
 const count = document.getElementById('count');
-const pageinfo = document.getElementById('pageinfo');
-const prev = document.getElementById('prev');
-const next = document.getElementById('next');
+const pager = document.getElementById('pager');
 const chips = document.getElementById('chips');
 let page = 1;
 
@@ -96,6 +90,43 @@ function drawChips() {
   }));
 }
 
+// ----- Pagination: an arrow, three page numbers, an arrow -----
+function goToPage(n) {
+  page = n;
+  // Bring the top of the results back into view, since the old position would be the bottom
+  load().then(() => count.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+function pageButton(content, label, target, disabled) {
+  const b = el('button', 'page-btn');
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  b.append(content);
+  b.disabled = disabled;
+  b.onclick = () => goToPage(target);
+  return b;
+}
+
+function drawPager(current, totalPages) {
+  pager.replaceChildren();
+  if (totalPages <= 1) return; // only one page, so nothing to click
+
+  // The three numbers slide along so the current page is always one of them
+  const first = Math.max(1, Math.min(current - 1, totalPages - 2));
+  const last = Math.min(totalPages, first + 2);
+
+  pager.append(pageButton(icon('fa-chevron-left'), 'Previous page', current - 1, current <= 1));
+  for (let n = first; n <= last; n++) {
+    const number = pageButton(String(n), `Page ${n}`, n, false);
+    if (n === current) {
+      number.classList.add('on'); // the active page
+      number.setAttribute('aria-current', 'page');
+    }
+    pager.append(number);
+  }
+  pager.append(pageButton(icon('fa-chevron-right'), 'Next page', current + 1, current >= totalPages));
+}
+
 async function load() {
   // Only send filters the visitor actually filled in
   const params = new URLSearchParams();
@@ -108,9 +139,7 @@ async function load() {
     grid.replaceChildren(...d.listings.map(listingCard));
     if (!d.listings.length) grid.append(el('p', 'muted', 'No listings match your filters.'));
     count.textContent = `${d.total} listing${d.total === 1 ? '' : 's'}`;
-    pageinfo.textContent = `Page ${d.page} of ${Math.max(d.total_pages, 1)}`;
-    prev.disabled = d.page <= 1;
-    next.disabled = d.page >= d.total_pages;
+    drawPager(d.page, d.total_pages);
   } catch (err) {
     showMessage(msg, errorText(err));
   }
@@ -126,8 +155,6 @@ document.getElementById('q').addEventListener('input', () => {
   timer = setTimeout(() => { page = 1; load(); }, 400);
 });
 
-prev.onclick = () => { page--; load(); };
-next.onclick = () => { page++; load(); };
 
 // Arriving from the "Find produce" pop-up: fill the filters from the address (?q=...&produce=...&location=...)
 for (const [name, value] of new URLSearchParams(location.search)) {

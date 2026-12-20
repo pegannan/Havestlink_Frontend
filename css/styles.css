@@ -214,7 +214,7 @@ button.tab.on .tab-count{background:rgba(255,255,255,.25)}
 .place i{width:18px;color:var(--green)}
 .stock-line{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
 .bar{height:8px;margin:4px 0 10px;overflow:hidden;border-radius:4px;background:#e6ece4}
-.fill{height:100%;border-radius:4px;background:var(--green)}
+.fill{height:100%;border-radius:4px;background:#3b3636}
 .fill.mid{background:#f5a623}
 .fill.low{background:var(--danger)}
 a.badge:hover{text-decoration:none;filter:brightness(.95)}
@@ -256,3 +256,50 @@ a.btn.outline:hover{background:var(--green-soft)}
 
 /* Farmer home: exactly three summary tiles in a row */
 #stats{grid-template-columns:repeat(3,1fr)}
+
+/* ---- Round 5 additions: paste at the BOTTOM of styles.css ---- */
+
+/* Guides page */
+.intro p{max-width:62ch}
+.filter-row{margin-top:4px}
+.filter-row select{max-width:240px}
+.guide-section{margin-top:28px}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.section-head h2{margin:0;font-size:1.25rem}
+.badge-icon{display:flex;align-items:center;justify-content:center;flex:0 0 44px;height:44px;border-radius:12px;background:var(--green-soft);color:var(--green);font-size:1.2rem}
+.guide-list{display:grid;gap:10px}
+details.guide summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+details.guide summary:hover strong{color:var(--green)}
+
+/* Inquiries page */
+.dropdown button:disabled{opacity:.5;cursor:not-allowed}
+.dropdown button:disabled:hover{background:transparent;color:var(--text)}
+.item-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.item-actions button,.item-actions a.btn{min-height:40px;margin:0}
+.note{display:flex;gap:10px;margin:12px 0;padding:10px 12px;border-radius:8px;background:var(--green-soft);color:var(--green-dark);font-size:.9rem}
+.note.warn{background:#fff3e0;color:#8a5200}
+.sheet-body{padding:20px 18px}
+.sheet .filter-actions{margin-top:14px}
+
+/* Progress steps in the Track pop-up */
+.timeline{margin:16px 0;padding:0;list-style:none}
+.step{position:relative;padding:0 0 20px 38px}
+.step:last-child{padding-bottom:0}
+.step::before{content:"";position:absolute;left:11px;top:26px;bottom:2px;width:2px;background:var(--border)}
+.step:last-child::before{display:none}
+.step.done::before{background:var(--green)}
+.step .dot{position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border:2px solid var(--border);border-radius:50%;background:#fff;color:#fff;font-size:.65rem}
+.step.done .dot{border-color:var(--green);background:var(--green)}
+.step.current .dot{border-color:#f5a623;background:#f5a623}
+.step.declined .dot{border-color:var(--danger);background:var(--danger)}
+.step strong{display:block}
+.step .small{font-size:.9rem}
+
+/* Pagination: arrows and three page numbers */
+.pager{gap:8px;margin:20px 0}
+button.page-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text)}
+button.page-btn:hover:not(:disabled){border-color:var(--green);background:var(--green-soft);color:var(--green-dark)}
+button.page-btn:active:not(:disabled){transform:scale(.94)}
+button.page-btn.on{border-color:var(--green);background:var(--green);color:#fff;cursor:default}
+button.page-btn.on:hover{background:var(--green);color:#fff}
+button.page-btn:disabled{opacity:.4;cursor:not-allowed}

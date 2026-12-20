@@ -3,55 +3,105 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Post-harvest guides | HarvestLink</title>
+<title>Guides | HarvestLink</title>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <nav id="nav"></nav>
 <main class="wide">
-  <h1>Post-harvest &amp; storage guides</h1>
-  <p class="muted">Practical ways to dry, handle and store produce so less of it spoils.</p>
-  <form id="filters" class="filters">
-    <div><label for="q">Search</label><input id="q" name="q" placeholder="drying, weevils..."></div>
-    <div><label for="crop">Crop</label>
-      <select id="crop" name="crop"><option value="">All crops</option></select></div>
-    <div><label for="topic">Topic</label>
-      <select id="topic" name="topic">
-        <option value="">All topics</option>
-        <option value="drying">Drying</option>
-        <option value="crate_handling">Crate handling</option>
-        <option value="storage_conditions">Storage conditions</option>
-        <option value="reducing_spoilage">Reducing spoilage</option>
-      </select></div>
-    <button type="submit">Apply</button>
+  <section class="intro">
+    <h1>Post-harvest &amp; storage guides</h1>
+    <p>Much of what farmers grow is lost after harvest, through rough handling, poor drying and bad storage.
+       These short guides show how to dry, pack and store common crops so more of your harvest is still worth selling.</p>
+    <p class="muted">Pick a topic, choose a crop, or search for what you need.</p>
+  </section>
+
+  <form id="filters" class="plain-form">
+    <div class="searchbar">
+      <input id="q" name="q" type="search" placeholder="Search guides, e.g. weevils, crates, drying" aria-label="Search guides">
+    </div>
+    <input type="hidden" id="topic" name="topic">
+    <div id="topics" class="chips"></div>
+    <div class="filter-row">
+      <select id="crop" name="crop" aria-label="Crop"><option value="">All crops</option></select>
+    </div>
   </form>
+
   <p id="count" class="muted"></p>
   <div id="msg" class="msg"></div>
-  <div id="list"></div>
+  <div id="sections"></div>
 </main>
 <script type="module">
 import { api } from './js/api.js';
 import { renderNavbar, showMessage, errorText } from './js/ui.js';
-import { el } from './js/listing-ui.js';
+import { el, icon } from './js/listing-ui.js';
 
 renderNavbar();
-const TOPIC_LABEL = {
-  drying: 'Drying', crate_handling: 'Crate handling', storage_conditions: 'Storage conditions',
-  reducing_spoilage: 'Reducing spoilage', general: 'General',
-};
+
+// Each topic becomes its own section: [key, title, icon, one-line description]
+const SECTIONS = [
+  ['drying', 'Drying', 'fa-sun', 'Get grain and roots dry enough to keep.'],
+  ['crate_handling', 'Crate handling and transport', 'fa-boxes-stacked', 'Pack, load and move produce without bruising it.'],
+  ['storage_conditions', 'Storage conditions', 'fa-warehouse', 'Keep stored produce cool, dry and safe from pests.'],
+  ['reducing_spoilage', 'Reducing spoilage', 'fa-hourglass-half', 'Sell or process in time so less goes to waste.'],
+  ['general', 'General', 'fa-circle-info', 'Other useful advice.'],
+];
+
 const form = document.getElementById('filters');
-const list = document.getElementById('list');
+const topics = document.getElementById('topics');
+const sections = document.getElementById('sections');
 const msg = document.getElementById('msg');
 const count = document.getElementById('count');
 let cropsLoaded = false;
 
-function card(g) {
-  const box = el('details', 'card');
-  const head = el('summary');
-  head.append(el('strong', '', g.title), el('span', 'badge fresh', g.crop), el('span', 'badge out', TOPIC_LABEL[g.topic]));
-  box.append(head, el('p', 'prose', g.body));
-  if (g.sources) box.append(el('p', 'muted', `Sources: ${g.sources}`));
-  return box;
+// Topic chips filter the page, the same way the crop chips do on the marketplace
+function drawTopics() {
+  const current = form.elements.topic.value;
+  const choices = [['', 'All topics'], ...SECTIONS.slice(0, 4).map(([key, title]) => [key, title])];
+  topics.replaceChildren(...choices.map(([key, label]) => {
+    const chip = el('button', `chip${key === current ? ' on' : ''}`, label);
+    chip.type = 'button';
+    chip.onclick = () => { form.elements.topic.value = key; drawTopics(); load(); };
+    return chip;
+  }));
+}
+
+// A rough reading time, assuming about 200 words a minute
+const readingTime = (text) => Math.max(1, Math.round(text.split(/\s+/).length / 200));
+
+function guideCard(g) {
+  const card = el('details', 'card guide');
+  const summary = el('summary');
+  summary.append(
+    el('strong', '', g.title),
+    el('span', 'badge fresh', g.crop),
+    el('span', 'muted', `${readingTime(g.body)} min read`)
+  );
+  card.append(summary, el('p', 'prose', g.body));
+  if (g.sources) card.append(el('p', 'muted', `Sources: ${g.sources}`));
+  return card;
+}
+
+function drawSections(guides) {
+  sections.replaceChildren();
+  for (const [key, title, iconName, blurb] of SECTIONS) {
+    const inSection = guides.filter((g) => g.topic === key);
+    if (!inSection.length) continue; // no empty sections
+
+    const head = el('div', 'section-head');
+    const badge = el('span', 'badge-icon');
+    badge.append(icon(iconName));
+    const words = el('div');
+    words.append(el('h2', '', title), el('div', 'muted', blurb));
+    head.append(badge, words);
+
+    const list = el('div', 'guide-list');
+    list.append(...inSection.map(guideCard));
+    const section = el('section', 'guide-section');
+    section.append(head, list);
+    sections.append(section);
+  }
+  if (!guides.length) sections.append(el('p', 'muted', 'No guides match your search.'));
 }
 
 async function load() {
@@ -60,15 +110,15 @@ async function load() {
   try {
     msg.className = 'msg';
     const { guides } = await api(`/guides?${params}`, { auth: false });
-    list.replaceChildren(...guides.map(card));
-    if (!guides.length) list.append(el('p', 'muted', 'No guides match your search.'));
+    drawSections(guides);
     count.textContent = `${guides.length} guide${guides.length === 1 ? '' : 's'}`;
+
+    // Fill the crop dropdown once, from the full unfiltered list
     if (!cropsLoaded && !params.toString()) {
-      // Build the crop dropdown from the full, unfiltered list
-      [...new Set(guides.map((g) => g.crop))].forEach((c) => {
-        const o = el('option', '', c);
-        o.value = c;
-        document.getElementById('crop').append(o);
+      [...new Set(guides.map((g) => g.crop))].forEach((crop) => {
+        const option = el('option', '', crop);
+        option.value = crop;
+        document.getElementById('crop').append(option);
       });
       cropsLoaded = true;
     }
@@ -77,7 +127,17 @@ async function load() {
   }
 }
 
-form.addEventListener('submit', (e) => { e.preventDefault(); load(); });
+form.addEventListener('submit', (e) => e.preventDefault());
+document.getElementById('crop').onchange = load;
+
+// Search as you type, after a short pause
+let timer;
+document.getElementById('q').addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(load, 400);
+});
+
+drawTopics();
 load();
 </script>
 </body>

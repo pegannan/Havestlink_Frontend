@@ -10,46 +10,276 @@
 <nav id="nav"></nav>
 <main class="wide">
   <h1>My inquiries</h1>
+  <p class="muted">Every request you have sent to a farmer, and what they said.</p>
+
+  <div class="searchbar">
+    <input id="search" type="search" placeholder="Search by produce, seller or market" aria-label="Search inquiries">
+  </div>
+  <div id="tabs" class="tabs" role="tablist"></div>
   <div id="msg" class="msg"></div>
-  <div id="list" class="grid"></div>
+  <div id="list" class="listing-list"></div>
 </main>
 <script type="module">
 import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
-import { renderNavbar, showMessage, errorText } from './js/ui.js';
-import { el, statusBadge, when } from './js/listing-ui.js';
+import { renderNavbar, showMessage, errorText, wireDropdown } from './js/ui.js';
+import { el, icon, money, when, statusBadge, placeLine } from './js/listing-ui.js';
 
 renderNavbar();
 if (requireLogin(['buyer'])) {
   const list = document.getElementById('list');
+  const tabsBox = document.getElementById('tabs');
   const msg = document.getElementById('msg');
 
-  function row(i) {
-    const card = el('div', `card${i.status === 'declined' ? ' soldout' : ''}`);
-    const link = el('a', '', i.produce_name + (i.variety ? ` (${i.variety})` : ''));
-    link.href = `listing.html?id=${i.listing_id}`;
-    const title = el('h3');
-    title.append(link);
-    card.append(
-      title,
-      el('div', 'muted', `Asked for ${i.quantity_requested} ${i.unit} · seller ${i.seller_name}`),
-      el('div', 'muted', `Sent ${when(i.created_at)}`),
-      statusBadge(i.status)
-    );
-    if (i.message) card.append(el('p', '', `Your message: ${i.message}`));
-    if (i.response_note) card.append(el('p', '', `Seller's note: ${i.response_note}`));
-    if (i.status === 'accepted') {
-      card.append(el('p', 'price', i.seller_phone ? `Call the seller: ${i.seller_phone}` : 'Accepted. The seller will contact you.'));
-    }
-    return card;
+  let all = [];          // every inquiry this buyer has sent
+  let currentTab = 'all';
+  let searchText = '';
+
+  const fail = (err) => showMessage(msg, errorText(err));
+  const TABS = [
+    ['all', 'All', 'fa-layer-group'],
+    ['pending', 'Pending', 'fa-clock'],
+    ['accepted', 'Accepted', 'fa-circle-check'],
+    ['declined', 'Declined', 'fa-circle-xmark'],
+  ];
+
+  // ----- Pop-ups (edit and track) share one small helper -----
+  function openSheet(content) {
+    const sheet = el('dialog', 'sheet');
+    const close = el('button', 'icon-btn close');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    close.append(icon('fa-xmark'));
+    close.onclick = () => sheet.close();
+    sheet.append(close, content);
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+    sheet.addEventListener('close', () => sheet.remove());
+    document.body.append(sheet);
+    sheet.showModal();
+    return sheet;
   }
 
-  api('/me/inquiries')
-    .then(({ inquiries }) => {
-      list.replaceChildren(...inquiries.map(row));
-      if (!inquiries.length) list.append(el('p', 'muted', 'You have not sent any inquiries yet.'));
-    })
-    .catch((err) => showMessage(msg, errorText(err)));
+  // ----- Edit: only possible while the inquiry is pending -----
+  function openEdit(i) {
+    const form = el('form');
+    const warning = el('p', 'note warn');
+    warning.append(icon('fa-triangle-exclamation'), "You can only edit an inquiry while it is pending. Once the seller accepts it, it can't be changed.");
+
+    const qtyLabel = el('label', '', `Quantity wanted (${i.unit})`);
+    qtyLabel.htmlFor = 'edit-qty';
+    const qty = el('input');
+    Object.assign(qty, { id: 'edit-qty', type: 'number', min: '0.01', step: 'any', required: true, value: i.quantity_requested });
+
+    const textLabel = el('label', '', 'Message (optional)');
+    textLabel.htmlFor = 'edit-message';
+    const text = el('textarea');
+    Object.assign(text, { id: 'edit-message', rows: 3, maxLength: 500, value: i.message || '' });
+
+    const out = el('div', 'msg');
+    const save = el('button', 'sm', 'Save changes');
+    save.type = 'submit';
+    const cancel = el('button', 'secondary sm', 'Cancel');
+    cancel.type = 'button';
+    const actions = el('div', 'filter-actions');
+    actions.append(cancel, save);
+
+    form.append(el('h2', '', 'Edit inquiry'), el('p', 'muted', i.produce_name), warning, qtyLabel, qty, textLabel, text, out, actions);
+    const sheet = openSheet(form);
+    cancel.onclick = () => sheet.close();
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      save.disabled = true;
+      try {
+        await api(`/inquiries/${i.id}`, { method: 'PUT', body: { quantity_requested: qty.value, message: text.value } });
+        sheet.close();
+        load();
+      } catch (err) {
+        showMessage(out, errorText(err));
+        save.disabled = false;
+      }
+    };
+  }
+
+  // ----- Track: the steps an inquiry goes through -----
+  function stepsFor(i) {
+    const sent = { state: 'done', icon: 'fa-check', title: 'Inquiry sent', date: when(i.created_at), text: `You asked for ${i.quantity_requested} ${i.unit}.` };
+
+    if (i.status === 'pending') {
+      return [
+        sent,
+        { state: 'current', icon: 'fa-clock', title: 'Waiting for the seller', text: 'Your request is in the seller\'s inbox. The answer will show up here.' },
+        { state: 'upcoming', title: 'Seller\'s answer', text: 'They will accept or decline.' },
+      ];
+    }
+    const reviewed = { state: 'done', icon: 'fa-check', title: 'Seller reviewed it' };
+    const note = i.response_note ? `Seller's note: ${i.response_note}` : '';
+
+    if (i.status === 'accepted') {
+      return [
+        sent,
+        reviewed,
+        { state: 'done', icon: 'fa-check', title: 'Accepted', date: when(i.responded_at), text: note || 'The seller has set this stock aside for you.' },
+        { state: 'current', icon: 'fa-phone', title: 'Arrange pickup and payment', text: i.seller_phone ? `Call ${i.seller_name} on ${i.seller_phone}.` : 'The seller will contact you.' },
+      ];
+    }
+    return [
+      sent,
+      reviewed,
+      { state: 'declined', icon: 'fa-xmark', title: 'Declined', date: when(i.responded_at), text: note || 'You can look for another seller on the marketplace.' },
+    ];
+  }
+
+  function openTrack(i) {
+    const steps = el('ol', 'timeline');
+    for (const s of stepsFor(i)) {
+      const item = el('li', `step ${s.state}`);
+      const dot = el('span', 'dot');
+      if (s.icon) dot.append(icon(s.icon));
+      const words = el('div');
+      words.append(el('strong', '', s.title));
+      if (s.date) words.append(el('div', 'muted', s.date));
+      if (s.text) words.append(el('div', 'small', s.text));
+      item.append(dot, words);
+      steps.append(item);
+    }
+    const disclaimer = el('p', 'note warn');
+    disclaimer.append(icon('fa-triangle-exclamation'), "You can't edit an inquiry once it has been accepted. Until then you can still edit or delete it.");
+
+    const body = el('div', 'sheet-body');
+    body.append(el('h2', '', 'Track your inquiry'), el('p', 'muted', `${i.produce_name} from ${i.seller_name}`), steps, disclaimer);
+    openSheet(body);
+  }
+
+  // ----- The three-dot menu on each card: edit and delete -----
+  async function run(request) {
+    try { await request(); load(); } catch (err) { fail(err); }
+  }
+
+  function menuFor(i) {
+    const wrap = el('div', 'item-menu');
+    const button = el('button', 'icon-btn');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Inquiry options');
+    button.append(icon('fa-ellipsis-vertical'));
+    const panel = el('div', 'dropdown');
+    panel.hidden = true;
+
+    const edit = el('button');
+    edit.type = 'button';
+    edit.append(icon('fa-pen'), 'Edit inquiry');
+    if (i.status === 'pending') {
+      edit.onclick = () => openEdit(i);
+    } else {
+      edit.disabled = true;
+      edit.title = "You can't edit an inquiry once it has been answered";
+    }
+
+    const del = el('button', 'danger-item');
+    del.type = 'button';
+    del.append(icon('fa-trash-can'), 'Delete inquiry');
+    if (i.status === 'accepted') {
+      del.disabled = true;
+      del.title = "Accepted inquiries can't be deleted";
+    } else {
+      del.onclick = () => {
+        const question = i.status === 'pending' ? 'Withdraw and delete this inquiry?' : 'Delete this inquiry from your history?';
+        if (confirm(question)) run(() => api(`/inquiries/${i.id}`, { method: 'DELETE' }));
+      };
+    }
+
+    panel.append(edit, del);
+    wireDropdown(button, panel);
+    wrap.append(button, panel);
+    return wrap;
+  }
+
+  // ----- One inquiry card -----
+  function card(i) {
+    const item = el('article', `listing-item${i.status === 'declined' ? ' dim' : ''}`);
+
+    const title = el('a', 'item-title', i.produce_name + (i.variety ? ` (${i.variety})` : ''));
+    title.href = `listing.html?id=${i.listing_id}`;
+    const head = el('div', 'item-head');
+    head.append(title, menuFor(i));
+
+    const seller = el('div', 'muted place');
+    seller.append(icon('fa-user'), i.seller_name);
+
+    const tags = el('div');
+    tags.append(statusBadge(i.status), el('span', 'muted', ` Sent ${when(i.created_at)}`));
+
+    item.append(
+      head,
+      el('div', 'price', `${i.quantity_requested} ${i.unit}`),
+      el('div', 'muted', `About ${money(i.quantity_requested * i.unit_price)} at ${money(i.unit_price)} per ${i.unit}`),
+      placeLine(i),
+      seller,
+      tags
+    );
+    if (i.message) item.append(el('p', '', `Your message: ${i.message}`));
+    if (i.response_note) item.append(el('p', 'muted', `Seller's note: ${i.response_note}`));
+
+    // Bottom buttons: track, and a way to call the seller once they have accepted
+    const actions = el('div', 'item-actions');
+    const track = el('button', 'secondary');
+    track.type = 'button';
+    track.append(icon('fa-route'), ' Track');
+    track.onclick = () => openTrack(i);
+    actions.append(track);
+    if (i.status === 'accepted' && i.seller_phone) {
+      const call = el('a', 'btn');
+      call.href = `tel:${i.seller_phone.replace(/[^\d+]/g, '')}`;
+      call.append(icon('fa-phone'), ' Call seller');
+      actions.append(call);
+    }
+    item.append(actions);
+    return item;
+  }
+
+  // ----- Tabs, search and the list itself -----
+  function matchesSearch(i) {
+    const haystack = `${i.produce_name} ${i.variety || ''} ${i.seller_name} ${i.market}`.toLowerCase();
+    return haystack.includes(searchText.toLowerCase());
+  }
+
+  function drawTabs() {
+    tabsBox.replaceChildren(...TABS.map(([key, label, iconName]) => {
+      const number = all.filter((i) => key === 'all' || i.status === key).length;
+      const tab = el('button', `tab${key === currentTab ? ' on' : ''}`);
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(key === currentTab));
+      tab.append(icon(iconName), label, el('span', 'tab-count', String(number)));
+      tab.onclick = () => { currentTab = key; drawTabs(); drawList(); };
+      return tab;
+    }));
+  }
+
+  function drawList() {
+    const shown = all.filter((i) => (currentTab === 'all' || i.status === currentTab) && matchesSearch(i));
+    list.replaceChildren(...shown.map(card));
+    if (!shown.length) {
+      list.append(el('p', 'muted', all.length ? 'No inquiries match.' : 'You have not sent any inquiries yet.'));
+    }
+  }
+
+  async function load() {
+    try {
+      msg.className = 'msg';
+      all = (await api('/me/inquiries')).inquiries;
+      drawTabs();
+      drawList();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  document.getElementById('search').addEventListener('input', (e) => {
+    searchText = e.target.value;
+    drawList();
+  });
+  load();
 }
 </script>
 </body>
