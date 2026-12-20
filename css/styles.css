@@ -705,3 +705,37 @@ details.guide summary .badge{margin-left:8px}
   dialog.sheet{margin:auto;border-radius:16px}
   .stats.four{grid-template-columns:repeat(4,1fr)}
 }
+
+/* ---- Card view / list view switch ---- */
+.view-toggle{display:flex;justify-content:flex-end;gap:4px;margin:8px 0}
+button.view-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--muted)}
+button.view-btn:hover{background:var(--green-soft);color:var(--green-dark)}
+button.view-btn.on{border-color:var(--green);background:var(--green);color:#fff}
+button.view-btn.on:hover{background:var(--green-dark);color:#fff}
+
+/* List view: one row per inquiry. Short details sit side by side, and the
+   message and notes drop onto their own full-width line underneath. */
+.grid.as-list,.listing-list.as-list{display:flex;flex-direction:column;gap:10px}
+.as-list .card,.as-list .listing-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 16px}
+.as-list .card h3{flex:1 1 180px;margin:0}
+.as-list .card .price{font-size:1rem}
+.as-list .card .badge{margin:0}
+.as-list .listing-item .item-head{display:contents} /* title and menu join the row */
+.as-list .listing-item .item-title{flex:1 1 180px}
+.as-list .listing-item .place{margin:0}
+.as-list .listing-item > div.muted:not(.place){display:none} /* the "About GH₵..." total is too long for a row */
+
+/* Row order: details, then buttons, then the three-dot menu, then the message and notes */
+.as-list .card .actions,.as-list .listing-item .item-actions{order:1;margin:0 0 0 auto}
+.as-list .listing-item .item-menu{order:2}
+.as-list .card > p,.as-list .listing-item > p{order:3;flex:1 1 100%;margin:0}
+
+/* Smaller buttons, so a row stays one line tall */
+.as-list .card .actions button,.as-list .item-actions button,.as-list .item-actions a.btn{min-height:34px;margin:0;padding:4px 12px;font-size:.9rem}
+
+/* Large screens: line the columns up like a table (smaller screens keep the wrapping rows above) */
+@media (min-width:1100px){
+  .as-list .card{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.6fr) 120px minmax(0,1fr) auto auto;gap:8px 18px}
+  .as-list .listing-item{display:grid;grid-template-columns:minmax(0,1.6fr) 110px minmax(0,1fr) minmax(0,1fr) auto auto auto;gap:8px 18px}
+  .as-list .card > p,.as-list .listing-item > p{grid-column:1 / -1}
+}

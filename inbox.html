@@ -25,19 +25,21 @@ import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
 import { renderNavbar, showMessage, errorText } from './js/ui.js';
 import { el, statusBadge, when } from './js/listing-ui.js';
+import { addViewToggle } from './js/view-toggle.js';
 
 renderNavbar();
 if (requireLogin(['farmer'])) {
   const list = document.getElementById('list');
+  addViewToggle(list, 'hl_view_inbox');
   const msg = document.getElementById('msg');
   const filter = document.getElementById('status');
 
   async function respond(i, status) {
-    let note = null;
-    if (status === 'declined') {
-      note = prompt('Reason for declining (optional):');
-      if (note === null) return; // cancelled
-    }
+    const question = status === 'declined'
+      ? 'Reason for declining (optional):'
+      : 'Add a note for the buyer, e.g. pickup time (optional):';
+    const note = prompt(question);
+    if (note === null) return; // cancelled
     try {
       await api(`/inquiries/${i.id}`, { method: 'PATCH', body: { status, note } });
       load();

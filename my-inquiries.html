@@ -24,10 +24,12 @@ import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
 import { renderNavbar, showMessage, errorText, wireDropdown } from './js/ui.js';
 import { el, icon, money, when, statusBadge, placeLine } from './js/listing-ui.js';
+import { addViewToggle } from './js/view-toggle.js';
 
 renderNavbar();
 if (requireLogin(['buyer'])) {
   const list = document.getElementById('list');
+  addViewToggle(list, 'hl_view_inquiries');
   const tabsBox = document.getElementById('tabs');
   const msg = document.getElementById('msg');
 
