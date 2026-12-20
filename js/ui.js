@@ -87,7 +87,7 @@ function iconLink([label, href, iconName, isCreate, onClick], here) {
   return a;
 }
 
-// ----- Dropdowns: only one open at a time, closed by an outside click or Escape -----
+// Dropdowns: only one open at a time, closed by an outside click or Escape 
 let openDropdown = null;
 
 function closeDropdown() {

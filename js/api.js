@@ -1,12 +1,17 @@
+// This file contains a helper function for making API calls to the backend.
+
 import { API_URL } from './config.js';
 import { getToken, clearSession } from './auth.js';
 
-// One helper for every call to the backend. Adds the token automatically.
+// for every call to the bacend. Adds the token automatically.
 export async function api(path, { method = 'GET', body, auth = true } = {}) {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (auth && token) headers['Authorization'] = `Bearer ${token}`;
+
+
+
 
   let res;
   try {
@@ -18,7 +23,7 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
   } catch {
     throw new Error('Cannot reach the server. Check your connection and try again.');
   }
-
+  
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && auth && token) {
