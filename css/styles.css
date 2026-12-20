@@ -1,195 +1,147 @@
 /* HarvestLink styles.
-   Mobile first: the base rules suit a phone, and the @media blocks near the
-   bottom add the tablet and desktop layout. */
+   Mobile first: the base rules suit a phone, and the two media queries at the
+   very bottom add the tablet and desktop layout.
+
+   1. Setup and base elements      6. Cards, stock bars and badges
+   2. Header and navigation        7. Pop-ups
+   3. Buttons and forms            8. Individual pages
+   4. Messages and notes           9. Phones, tablets and desktops
+   5. Search, chips, tabs, filters, pagination */
 
 /* Nunito for text, Font Awesome for icons. Both load from here so every page gets them. */
 @import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap");
 @import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css");
 
-:root{--green:#2e7d32;--green-dark:#1f5c23;--green-soft:#e8f5e9;--bg:#f6f8f5;--text:#1d2a1f;--muted:#5d6b5f;--border:#d5dcd3;--danger:#b3261e;--radius:12px;--header-h:60px}
+/* ---- 1. Setup and base elements ---- */
+:root{--green:#2e7d32;--green-dark:#1f5c23;--green-soft:#e8f5e9;--press:#cfe8d1;--bg:#f6f8f5;--text:#1d2a1f;--muted:#5d6b5f;--border:#d5dcd3;--danger:#b3261e;--danger-soft:#fdecea;--warn-bg:#fff3e0;--warn-text:#b36200;--amber:#ffb300;--radius:12px;--header-h:60px}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Nunito",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding-bottom:84px} /* room for the phone bottom bar */
-h1{font-size:1.6rem;margin:16px 0}
+body{margin:0;padding-bottom:84px;background:var(--bg);color:var(--text);font-family:"Nunito",system-ui,sans-serif;line-height:1.5} /* room for the phone bottom bar */
+body.no-bar{padding-bottom:0}
+h1{margin:16px 0;font-size:1.6rem}
 a{color:var(--green);text-underline-offset:3px}
 a:hover{text-decoration:underline}
 a:active{opacity:.7}
-:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 [hidden]{display:none!important}
 main{max-width:480px;margin:16px auto;padding:0 16px}
 main.wide{max-width:1100px}
+.muted{color:var(--muted);font-size:.9rem}
+.prose{white-space:pre-line}
 
-/* ---- Header ---- */
+/* ---- 2. Header and navigation ---- */
 .site-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;height:var(--header-h);padding:0 10px;background:var(--green)}
-.brand{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:1.25rem;font-weight:800;color:#fff;text-decoration:none}
+.brand{display:flex;align-items:center;gap:8px;margin-right:auto;color:#fff;font-size:1.25rem;font-weight:800;text-decoration:none}
 .brand:hover{text-decoration:none;opacity:.9}
 .header-link{padding:8px 14px;border-radius:999px;color:#fff;font-weight:700;text-decoration:none;transition:background .15s}
 .header-link:hover{background:rgba(255,255,255,.18);text-decoration:none}
 .header-link:active{background:rgba(255,255,255,.3)}
 
+/* Round icon buttons: header, side menu, three-dot menus. Inbox and Profile also carry a text label. */
 .icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;font-size:1.2rem;text-decoration:none;cursor:pointer;transition:background .15s,transform .1s}
 .icon-btn:hover{background:rgba(255,255,255,.18);text-decoration:none}
 .icon-btn:active{background:rgba(255,255,255,.3);transform:scale(.93)}
 .icon-btn.current{background:rgba(255,255,255,.25)}
+.icon-btn .label{display:none;font-size:.95rem;font-weight:700}
 .menu-btn{display:none} /* tablets and desktops only */
-.count{position:absolute;top:1px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ffb300;color:var(--text);font-size:.7rem;font-weight:800;line-height:18px;text-align:center}
+.count{position:absolute;top:1px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--amber);color:var(--text);font-size:.7rem;font-weight:800;line-height:18px;text-align:center}
+.has-label .count{top:0;right:0}
 
-/* Dropdown panels: the hamburger menu and the profile menu */
+/* Dropdown panels: the profile menu and the three-dot menus on cards */
 .dropdown{position:absolute;top:calc(100% - 4px);min-width:230px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.18)}
-.dropdown.left{left:10px}
 .dropdown.right{right:10px}
 .dropdown a,.dropdown button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;margin:0;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:background .15s}
 .dropdown a:hover,.dropdown button:hover{background:var(--green-soft);color:var(--green-dark);text-decoration:none}
-.dropdown a:active,.dropdown button:active{background:#cfe8d1}
+.dropdown a:active,.dropdown button:active{background:var(--press)}
 .dropdown a.current{color:var(--green);font-weight:700}
 .dropdown i{width:18px;text-align:center;color:var(--green)}
+.dropdown button.danger-item:hover{background:var(--danger-soft);color:var(--danger)}
+.dropdown .danger-item i{color:var(--danger)}
+.dropdown button:disabled{opacity:.5;cursor:not-allowed}
+.dropdown button:disabled:hover{background:transparent;color:var(--text)} /* after danger-item so a locked delete stays plain */
 .menu-head{margin-bottom:4px;padding:8px 12px;border-bottom:1px solid var(--border);font-weight:700}
 .menu-head small{display:block;color:var(--muted);font-weight:400;text-transform:capitalize}
-
-/* ---- Phone bottom bar ---- */
-.bottom-bar{display:none}
-
-/* ---- Forms and buttons ---- */
-form{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px}
-label{display:block;margin:12px 0 4px;font-weight:700}
-input,select,textarea{width:100%;min-height:44px;padding:10px;border:1px solid var(--border);border-radius:8px;font:inherit;background:#fff;transition:border-color .15s}
-input:hover,select:hover,textarea:hover{border-color:#9db39f}
-label input,label select,label textarea{font-weight:400}
-button{margin-top:16px;min-height:44px;padding:10px 16px;border:0;border-radius:8px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer;transition:background .15s,transform .1s}
-button:hover{background:var(--green-dark)}
-button:active{transform:translateY(1px)}
-button:disabled{opacity:.6;cursor:wait}
-button.secondary{background:#fff;color:var(--green);border:1px solid var(--green)}
-button.secondary:hover{background:var(--green-soft)}
-button.danger{background:var(--danger)}
-button.danger:hover{background:#8c1d18}
-a.btn{display:inline-block;margin-top:16px;padding:11px 16px;border-radius:8px;background:var(--green);color:#fff;font-weight:700;text-decoration:none;transition:background .15s,transform .1s}
-a.btn:hover{background:var(--green-dark);text-decoration:none}
-a.btn:active{transform:translateY(1px)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.msg{display:none;margin-top:12px;padding:10px;border-radius:8px}
-.msg.error{display:block;background:#fdecea;color:var(--danger)}
-.msg.ok{display:block;background:#e8f5e9;color:var(--green)}
-.banner{margin:12px 0;padding:10px 14px;border-radius:8px;background:#fff3e0;color:#b36200}
-.banner.welcome{background:var(--green-soft);color:var(--green-dark)}
-
-/* Role picker on the register page */
-.role-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.role-btn{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:100px;margin:0;padding:14px 8px;border:2px solid var(--border);background:#fff;color:var(--text)}
-.role-btn i{font-size:1.9rem;color:var(--muted);transition:color .15s}
-.role-btn small{color:var(--muted);font-weight:400}
-.role-btn:hover{border-color:var(--green);background:var(--green-soft)}
-.role-btn:active{transform:scale(.97)}
-.role-btn.on{border-color:var(--green);background:var(--green-soft)}
-.role-btn.on i,.role-btn:hover i{color:var(--green)}
-
-/* ---- Search, crop chips, filters ---- */
-.searchbar{position:relative}
-.searchbar::before{content:"\f002";font-family:"Font Awesome 6 Free";font-weight:900;position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted)}
-.searchbar input{padding-left:42px;border-radius:999px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
-button.chip{flex:0 0 auto;min-height:36px;margin:0;padding:4px 14px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font-weight:600}
-button.chip:hover{background:var(--green-soft)}
-button.chip.on{background:var(--green);border-color:var(--green);color:#fff}
-.filter-panel{margin:4px 0 8px;padding:10px 14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
-.filter-panel summary{min-height:32px;font-weight:700;cursor:pointer}
-.filter-panel summary:hover{color:var(--green)}
-.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:8px}
-.filter-grid label{margin:0 0 4px;font-size:.85rem}
-.filter-grid button{margin:0}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;padding:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
-.filters label{margin:0 0 4px;font-size:.85rem}
-.filters button{margin:0}
-
-/* ---- Cards and badges ---- */
-.panel{padding:18px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:16px 0}
-.card{display:block;padding:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
-a.card:hover{border-color:var(--green);box-shadow:0 4px 14px rgba(0,0,0,.08);text-decoration:none}
-a.card:active{box-shadow:none}
-.card h3{margin:0 0 4px}
-.card h3 a{color:inherit;text-decoration:none}
-.card h3 a:hover{color:var(--green)}
-.card.soldout{opacity:.55}
-.thumb{display:flex;align-items:center;justify-content:center;height:84px;margin-bottom:10px;border-radius:8px;background:#eef5ec;font-size:2.4rem}
-.muted{color:var(--muted);font-size:.9rem}
-.price{color:var(--green);font-size:1.2rem;font-weight:800}
-.badge{display:inline-block;margin:6px 6px 0 0;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
-.badge.fresh{background:#e8f5e9;color:#2e7d32}
-.badge.soon{background:#fff3e0;color:#b36200}
-.badge.out{background:#eee;color:#555}
-.badge.low{background:#fdecea;color:var(--danger)}
-.pager{display:flex;align-items:center;justify-content:center;gap:12px}
-.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.actions form{flex:1 1 100%;margin-top:16px}
-.prose{white-space:pre-line}
-details.card summary{cursor:pointer}
-details.card summary .badge{margin-left:8px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
-.stat{padding:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
-.stat b{display:block;color:var(--green);font-size:1.8rem}
-
-/* ---- Phones ---- */
-@media (max-width:719px){
-  .bottom-bar{display:flex;position:fixed;right:0;bottom:0;left:0;z-index:20;align-items:flex-end;height:64px;padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--border)}
-  .bottom-bar a{display:flex;flex:1;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;color:var(--muted);font-size:.7rem;font-weight:700;text-decoration:none;transition:color .15s,background .15s}
-  .bottom-bar a i{font-size:1.2rem}
-  .bottom-bar a:hover{color:var(--green);text-decoration:none}
-  .bottom-bar a:active{background:var(--green-soft)}
-  .bottom-bar a.current{color:var(--green)}
-  /* The round "create" button sits in the middle and pokes up above the bar */
-  .bottom-bar a.create{flex:0 0 58px;height:58px;margin:0 8px 14px;padding:0;justify-content:center;border-radius:50%;background:var(--green);color:#fff;box-shadow:0 4px 12px rgba(46,125,50,.45);transition:background .15s,transform .1s}
-  .bottom-bar a.create i{font-size:1.4rem}
-  .bottom-bar a.create:hover{background:var(--green-dark);color:#fff}
-  .bottom-bar a.create:active{transform:scale(.94)}
-}
-
-/* ---- Tablets and desktops ---- */
-@media (min-width:720px){
-  body{padding-bottom:0}
-  h1{font-size:2rem}
-  main{margin:24px auto}
-  .menu-btn{display:inline-flex}
-  .site-header{padding:0 20px}
-  .dropdown.left{left:20px}
-  .dropdown.right{right:20px}
-}
-
-/* ---- Round 3 additions: paste at the BOTTOM of styles.css ---- */
-
-/* Header buttons with a text label (label sits left of the icon; use row-reverse to flip it) */
-.icon-btn .label{display:none;font-size:.95rem;font-weight:700}
-.has-label .count{top:0;right:0}
-body.no-bar{padding-bottom:0}
+.item-menu{position:relative;flex:0 0 auto}
+.item-menu .icon-btn{width:36px;height:36px;color:var(--muted);font-size:1rem}
+.item-menu .icon-btn:hover{background:var(--green-soft);color:var(--green-dark)}
+.item-menu .icon-btn:active{background:var(--press)}
+.item-menu .dropdown{top:100%;right:0;z-index:10;min-width:210px}
 
 /* Side menu opened by the hamburger */
 .sidebar{position:fixed;top:0;bottom:0;left:0;z-index:40;display:flex;flex-direction:column;width:280px;max-width:85vw;background:#fff;box-shadow:4px 0 24px rgba(0,0,0,.2);transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility .25s}
 .sidebar.open{transform:none;visibility:visible}
 .sidebar-head{display:flex;align-items:center;justify-content:space-between;height:var(--header-h);padding:0 10px 0 18px;background:var(--green);color:#fff;font-size:1.2rem;font-weight:800}
 .sidebar-head i.fa-seedling{margin-right:8px}
-.sidebar nav{padding:10px;overflow-y:auto}
+.sidebar nav{flex:1;padding:10px;overflow-y:auto}
 .sidebar nav a{display:flex;align-items:center;gap:14px;min-height:48px;padding:10px 14px;border-radius:10px;color:var(--text);text-decoration:none;transition:background .15s}
 .sidebar nav a:hover{background:var(--green-soft);color:var(--green-dark);text-decoration:none}
-.sidebar nav a:active{background:#cfe8d1}
+.sidebar nav a:active{background:var(--press)}
 .sidebar nav a.current{background:var(--green-soft);color:var(--green);font-weight:700}
+.sidebar nav a.highlight{margin-bottom:6px;background:var(--green-soft);color:var(--green-dark);font-weight:700;box-shadow:inset 0 0 0 1px #b9dcbc} /* the farmer's "Post produce" */
+.sidebar nav a.highlight:hover{background:#d6ecd8}
 .sidebar nav i{width:20px;text-align:center;color:var(--green)}
+.sidebar-foot{padding:12px;border-top:1px solid var(--border)}
+.sidebar-foot button,.sidebar-foot a.btn{width:100%;margin-top:8px;text-align:center}
+.user-card{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;color:var(--text);font-weight:700;text-decoration:none;transition:background .15s}
+.user-card:hover{background:var(--green-soft);text-decoration:none}
+.user-card:active{background:var(--press)}
+.user-card i{color:var(--green);font-size:1.9rem}
+.user-card small{display:block;color:var(--muted);font-weight:400;text-transform:capitalize}
 .scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.open{opacity:1;pointer-events:auto}
 
-/* "What are you looking for?" pop-up: a bottom sheet on phones, centred on bigger screens */
-dialog.sheet{width:100%;max-width:480px;margin:auto auto 0;padding:0;border:0;border-radius:16px 16px 0 0}
-dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
-.sheet form{padding:20px 18px;border:0;border-radius:0}
-.sheet h2{margin:0 0 10px}
-.sheet input{margin-top:8px}
-.sheet button[type="submit"]{width:100%}
-.sheet .close{position:absolute;top:8px;right:8px;color:var(--muted)}
-.sheet .close:hover{background:var(--green-soft);color:var(--green-dark)}
+/* Phone bottom bar: hidden here, switched on in the phone media query */
+.bottom-bar{display:none}
 
-/* Farmer home: summary tiles, filter tabs and listing cards */
-.stat i{display:block;margin-bottom:4px;color:var(--green)}
-.panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.panel-head h2{margin:0;font-size:1.3rem}
-.panel-head .btn{margin-top:0}
+.back-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0 0 8px;padding:4px 14px 4px 10px;border:0;border-radius:999px;background:transparent;color:var(--muted);transition:background .15s,color .15s,transform .1s}
+.back-btn:hover{background:var(--green-soft);color:var(--green-dark)}
+.back-btn:active{background:var(--press);transform:scale(.97)}
+
+/* ---- 3. Buttons and forms ---- */
+form{padding:18px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.plain-form{padding:0;border:0;background:none} /* a form without the white card around it */
+label{display:block;margin:12px 0 4px;font-weight:700}
+input,select,textarea{width:100%;min-height:44px;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;font:inherit;transition:border-color .15s}
+input:hover,select:hover,textarea:hover{border-color:#9db39f}
+label input,label select,label textarea{font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+button{min-height:44px;margin-top:16px;padding:10px 16px;border:0;border-radius:8px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer;transition:background .15s,transform .1s}
+button:hover{background:var(--green-dark)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.6;cursor:wait}
+button.secondary{border:1px solid var(--green);background:#fff;color:var(--green)}
+button.secondary:hover{background:var(--green-soft)}
+button.danger{background:var(--danger)}
+button.danger:hover{background:#8c1d18}
+button.sm{min-width:92px;min-height:38px;margin:0;padding:6px 16px;font-size:.9rem}
+
+a.btn{display:inline-block;margin-top:16px;padding:11px 16px;border-radius:8px;background:var(--green);color:#fff;font-weight:700;text-decoration:none;transition:background .15s,transform .1s}
+a.btn:hover{background:var(--green-dark);text-decoration:none}
+a.btn:active{transform:translateY(1px)}
+a.btn.outline{border:1px solid var(--green);background:#fff;color:var(--green)}
+a.btn.outline:hover{background:var(--green-soft)}
+a.btn.card-btn,button.card-btn{display:block;width:100%;margin-top:12px;text-align:center} /* "Make inquiry" at the bottom of a card */
+button.card-btn:disabled{background:#cfd6cd;color:#555;cursor:not-allowed}
+
+/* ---- 4. Messages and notes ---- */
+.msg{display:none;margin-top:12px;padding:10px;border-radius:8px}
+.msg.error{display:block;background:var(--danger-soft);color:var(--danger)}
+.msg.ok{display:block;background:var(--green-soft);color:var(--green)}
+.banner{margin:12px 0;padding:10px 14px;border-radius:8px;background:var(--warn-bg);color:var(--warn-text)}
+.banner.welcome{background:var(--green-soft);color:var(--green-dark)}
+.note{display:flex;gap:10px;margin:12px 0;padding:10px 12px;border-radius:8px;background:var(--green-soft);color:var(--green-dark);font-size:.9rem}
+.note.warn{background:var(--warn-bg);color:#8a5200}
+
+/* ---- 5. Search, chips, tabs, filters, pagination ---- */
+.searchbar{position:relative}
+.searchbar::before{content:"\f002";position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted);font-family:"Font Awesome 6 Free";font-weight:900}
+.searchbar input{padding-left:42px;border-radius:999px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+button.chip{flex:0 0 auto;min-height:36px;margin:0;padding:4px 14px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font-weight:600}
+button.chip:hover{background:var(--green-soft)}
+button.chip.on{border-color:var(--green);background:var(--green);color:#fff}
+
 .tabs{display:flex;gap:8px;margin:14px 0;overflow-x:auto}
 button.tab{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:40px;margin:0;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--text)}
 button.tab:hover{background:var(--green-soft)}
@@ -197,89 +149,82 @@ button.tab.on{border-color:var(--green);background:var(--green);color:#fff}
 button.tab.on:hover{background:var(--green-dark)}
 .tab-count{padding:0 8px;border-radius:999px;background:rgba(0,0,0,.08);font-size:.8rem}
 button.tab.on .tab-count{background:rgba(255,255,255,.25)}
+
+.filter-panel{margin:4px 0 8px;padding:10px 14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.filter-panel summary{min-height:32px;font-weight:700;cursor:pointer}
+.filter-panel summary:hover{color:var(--green)}
+.filter-panel summary i{margin-right:8px;color:var(--green)}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:8px}
+.filter-grid label{margin:0 0 4px;font-size:.85rem}
+.filter-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+
+.pager{display:flex;align-items:center;justify-content:center;gap:8px;margin:20px 0}
+button.page-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text)}
+button.page-btn:hover:not(:disabled){border-color:var(--green);background:var(--green-soft);color:var(--green-dark)}
+button.page-btn:active:not(:disabled){transform:scale(.94)}
+button.page-btn.on{border-color:var(--green);background:var(--green);color:#fff;cursor:default}
+button.page-btn.on:hover{background:var(--green);color:#fff}
+button.page-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ---- 6. Cards, stock bars and badges ---- */
+.panel{padding:18px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.panel-head h2{margin:0;font-size:1.3rem}
+.panel-head .btn{margin-top:0}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:16px 0}
+.card{padding:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.card h3{margin:0 0 4px}
+.card.soldout{opacity:.55}
+
 .listing-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .listing-item{padding:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
 .listing-item.dim{opacity:.65}
 .item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .item-title{color:var(--text);font-size:1.1rem;font-weight:800;text-decoration:none}
 .item-title:hover{color:var(--green);text-decoration:none}
-.item-menu{position:relative;flex:0 0 auto}
-.item-menu .icon-btn{width:36px;height:36px;color:var(--muted);font-size:1rem}
-.item-menu .icon-btn:hover{background:var(--green-soft);color:var(--green-dark)}
-.item-menu .icon-btn:active{background:#cfe8d1}
-.item-menu .dropdown{top:100%;right:0;z-index:10;min-width:210px}
-.dropdown button.danger-item:hover{background:#fdecea;color:var(--danger)}
-.dropdown .danger-item i{color:var(--danger)}
+.item-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.item-actions button,.item-actions a.btn{min-height:40px;margin:0}
+.price{color:var(--green);font-size:1.2rem;font-weight:800}
 .place{margin:2px 0 10px}
 .place i{width:18px;color:var(--green)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.actions form{flex:1 1 100%;margin-top:16px}
+
+/* How much stock is left: a line of text and a bar */
 .stock-line{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
 .bar{height:8px;margin:4px 0 10px;overflow:hidden;border-radius:4px;background:#e6ece4}
 .fill{height:100%;border-radius:4px;background:#3b3636}
 .fill.mid{background:#f5a623}
 .fill.low{background:var(--danger)}
+
+.badge{display:inline-block;margin:6px 6px 0 0;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
+.badge.fresh{background:var(--green-soft);color:var(--green)}
+.badge.soon{background:var(--warn-bg);color:var(--warn-text)}
+.badge.out{background:#eee;color:#555}
+.badge.low{background:var(--danger-soft);color:var(--danger)}
 a.badge:hover{text-decoration:none;filter:brightness(.95)}
 
-@media (min-width:720px){
-  .icon-btn.has-label{width:auto;gap:8px;padding:0 14px;border-radius:999px;flex-direction:row-reverse}
-  .icon-btn .label{display:inline}
-  dialog.sheet{margin:auto;border-radius:16px}
-}
+/* Summary tiles (farmer home and admin) */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.stats.four{grid-template-columns:repeat(2,1fr)}
+#stats{grid-template-columns:repeat(3,1fr)} /* the farmer home has exactly three */
+.stat{padding:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.stat i{display:block;margin-bottom:4px;color:var(--green)}
+.stat b{display:block;color:var(--green);font-size:1.8rem}
 
-/* ---- Round 4 additions: paste at the BOTTOM of styles.css ---- */
-
-/* Back button at the top of a page */
-.back-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0 0 8px;padding:4px 14px 4px 10px;border:0;border-radius:999px;background:transparent;color:var(--muted);transition:background .15s,color .15s,transform .1s}
-.back-btn:hover{background:var(--green-soft);color:var(--green-dark)}
-.back-btn:active{background:#cfe8d1;transform:scale(.97)}
-
-/* Side menu: highlighted first item, and the account block pinned to the bottom */
-.sidebar nav{flex:1}
-.sidebar nav a.highlight{margin-bottom:6px;background:var(--green-soft);color:var(--green-dark);font-weight:700;box-shadow:inset 0 0 0 1px #b9dcbc}
-.sidebar nav a.highlight:hover{background:#d6ecd8}
-.sidebar-foot{padding:12px;border-top:1px solid var(--border)}
-.sidebar-foot button,.sidebar-foot a.btn{width:100%;margin-top:8px;text-align:center}
-.user-card{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;color:var(--text);font-weight:700;text-decoration:none;transition:background .15s}
-.user-card:hover{background:var(--green-soft);text-decoration:none}
-.user-card:active{background:#cfe8d1}
-.user-card i{color:var(--green);font-size:1.9rem}
-.user-card small{display:block;color:var(--muted);font-weight:400;text-transform:capitalize}
-
-/* Marketplace: filter card actions, smaller buttons, card button */
-.plain-form{padding:0;border:0;background:none}
-.filter-panel summary i{margin-right:8px;color:var(--green)}
-.filter-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
-button.sm{min-width:92px;min-height:38px;margin:0;padding:6px 16px;font-size:.9rem}
-a.btn.card-btn,button.card-btn{display:block;width:100%;margin-top:12px;text-align:center}
-button.card-btn:disabled{background:#cfd6cd;color:#555;cursor:not-allowed}
-a.btn.outline{border:1px solid var(--green);background:#fff;color:var(--green)}
-a.btn.outline:hover{background:var(--green-soft)}
-
-/* Farmer home: exactly three summary tiles in a row */
-#stats{grid-template-columns:repeat(3,1fr)}
-
-/* ---- Round 5 additions: paste at the BOTTOM of styles.css ---- */
-
-/* Guides page */
-.intro p{max-width:62ch}
-.filter-row{margin-top:4px}
-.filter-row select{max-width:240px}
-.guide-section{margin-top:28px}
-.section-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.section-head h2{margin:0;font-size:1.25rem}
-.badge-icon{display:flex;align-items:center;justify-content:center;flex:0 0 44px;height:44px;border-radius:12px;background:var(--green-soft);color:var(--green);font-size:1.2rem}
-.guide-list{display:grid;gap:10px}
-details.guide summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-details.guide summary:hover strong{color:var(--green)}
-
-/* Inquiries page */
-.dropdown button:disabled{opacity:.5;cursor:not-allowed}
-.dropdown button:disabled:hover{background:transparent;color:var(--text)}
-.item-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.item-actions button,.item-actions a.btn{min-height:40px;margin:0}
-.note{display:flex;gap:10px;margin:12px 0;padding:10px 12px;border-radius:8px;background:var(--green-soft);color:var(--green-dark);font-size:.9rem}
-.note.warn{background:#fff3e0;color:#8a5200}
+/* ---- 7. Pop-ups ---- */
+/* A bottom sheet on phones, centred on bigger screens */
+dialog.sheet{width:100%;max-width:480px;margin:auto auto 0;padding:0;border:0;border-radius:16px 16px 0 0}
+dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
+.sheet form{padding:20px 18px;border:0;border-radius:0}
 .sheet-body{padding:20px 18px}
+.sheet h2{margin:0 0 10px}
+.sheet input{margin-top:8px}
+.sheet button[type="submit"]{width:100%}
 .sheet .filter-actions{margin-top:14px}
+.sheet .close{position:absolute;top:8px;right:8px;color:var(--muted)}
+.sheet .close:hover{background:var(--green-soft);color:var(--green-dark)}
 
 /* Progress steps in the Track pop-up */
 .timeline{margin:16px 0;padding:0;list-style:none}
@@ -295,11 +240,81 @@ details.guide summary:hover strong{color:var(--green)}
 .step strong{display:block}
 .step .small{font-size:.9rem}
 
-/* Pagination: arrows and three page numbers */
-.pager{gap:8px;margin:20px 0}
-button.page-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text)}
-button.page-btn:hover:not(:disabled){border-color:var(--green);background:var(--green-soft);color:var(--green-dark)}
-button.page-btn:active:not(:disabled){transform:scale(.94)}
-button.page-btn.on{border-color:var(--green);background:var(--green);color:#fff;cursor:default}
-button.page-btn.on:hover{background:var(--green);color:#fff}
-button.page-btn:disabled{opacity:.4;cursor:not-allowed}
+/* ---- 8. Individual pages ---- */
+/* Register: the Farmer / Buyer picker */
+.role-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.role-btn{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:100px;margin:0;padding:14px 8px;border:2px solid var(--border);background:#fff;color:var(--text)}
+.role-btn i{color:var(--muted);font-size:1.9rem;transition:color .15s}
+.role-btn small{color:var(--muted);font-weight:400}
+.role-btn:hover{border-color:var(--green);background:var(--green-soft)}
+.role-btn:active{transform:scale(.97)}
+.role-btn.on{border-color:var(--green);background:var(--green-soft)}
+.role-btn.on i,.role-btn:hover i{color:var(--green)}
+
+/* Register and sign in: password field with a show / hide button */
+.password-field{position:relative}
+.password-field input{padding-right:48px}
+button.toggle-pass{position:absolute;top:50%;right:4px;width:40px;height:40px;min-height:0;margin:0;padding:0;transform:translateY(-50%);border-radius:8px;background:transparent;color:var(--muted)}
+button.toggle-pass:hover{background:var(--green-soft);color:var(--green-dark)}
+button.toggle-pass:active{background:var(--press);transform:translateY(-50%) scale(.94)}
+.field-help{margin:6px 0 0;color:var(--muted);font-size:.85rem}
+.field-help p{margin:0 0 4px}
+.rule{display:flex;align-items:center;gap:8px;margin:4px 0 0;color:var(--muted);font-size:.85rem}
+.rule.ok{color:var(--green)}
+
+/* Guides */
+.intro p{max-width:62ch}
+.filter-row{margin-top:4px}
+.filter-row select{max-width:240px}
+.guide-section{margin-top:28px}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.section-head h2{margin:0;font-size:1.25rem}
+.badge-icon{display:flex;align-items:center;justify-content:center;flex:0 0 44px;height:44px;border-radius:12px;background:var(--green-soft);color:var(--green);font-size:1.2rem}
+.guide-list{display:grid;gap:10px}
+details.guide summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;cursor:pointer}
+details.guide summary:hover strong{color:var(--green)}
+details.guide summary .badge{margin-left:8px}
+
+/* Profile */
+.profile-card{display:flex;gap:16px;align-items:flex-start;margin-bottom:8px;padding:18px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.profile-card .avatar{color:var(--green);font-size:3rem}
+.profile-card h2{margin:0 0 4px}
+.facts{margin:10px 0 0;padding:0;list-style:none}
+.facts li{margin:4px 0}
+.facts i{width:20px;color:var(--green)}
+.edit-title{margin:20px 0 8px;font-size:1.2rem}
+
+/* Admin dashboard: the users-by-role panel under the tiles */
+.users-panel{margin:12px 0 24px}
+.users-panel h2{margin:0 0 10px;font-size:1.1rem}
+.users-panel h2 i{color:var(--green)}
+.role-counts{display:flex;flex-wrap:wrap;gap:28px}
+.role-count b{display:block;color:var(--green);font-size:1.8rem}
+
+/* ---- 9. Phones, tablets and desktops ---- */
+@media (max-width:719px){
+  .bottom-bar{display:flex;position:fixed;right:0;bottom:0;left:0;z-index:20;align-items:flex-end;height:64px;padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--border)}
+  .bottom-bar a{display:flex;flex:1;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;color:var(--muted);font-size:.7rem;font-weight:700;text-decoration:none;transition:color .15s,background .15s}
+  .bottom-bar a i{font-size:1.2rem}
+  .bottom-bar a:hover{color:var(--green);text-decoration:none}
+  .bottom-bar a:active{background:var(--green-soft)}
+  .bottom-bar a.current{color:var(--green)}
+  /* The round "create" button sits in the middle and pokes up above the bar */
+  .bottom-bar a.create{flex:0 0 58px;height:58px;margin:0 8px 14px;padding:0;justify-content:center;border-radius:50%;background:var(--green);color:#fff;box-shadow:0 4px 12px rgba(46,125,50,.45);transition:background .15s,transform .1s}
+  .bottom-bar a.create i{font-size:1.4rem}
+  .bottom-bar a.create:hover{background:var(--green-dark);color:#fff}
+  .bottom-bar a.create:active{transform:scale(.94)}
+}
+
+@media (min-width:720px){
+  body{padding-bottom:0}
+  h1{font-size:2rem}
+  main{margin:24px auto}
+  .site-header{padding:0 20px}
+  .dropdown.right{right:20px}
+  .menu-btn{display:inline-flex}
+  .icon-btn.has-label{width:auto;gap:8px;padding:0 14px;border-radius:999px;flex-direction:row-reverse}
+  .icon-btn .label{display:inline}
+  dialog.sheet{margin:auto;border-radius:16px}
+  .stats.four{grid-template-columns:repeat(4,1fr)}
+}

@@ -29,8 +29,12 @@
     <input id="email" name="email" type="email" required autocomplete="email">
     <label for="phone">Phone (optional)</label>
     <input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel">
-    <label for="password">Password (8 characters or more)</label>
-    <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="passwordHelp">
+    <div id="passwordHelp" class="field-help">
+      <p>Use 8 to 72 characters. Letters, numbers, spaces and symbols are all allowed. Passwords are case sensitive.</p>
+      <p id="ruleLength" class="rule"><i class="fa-regular fa-circle" aria-hidden="true"></i> 8 to 72 characters</p>
+    </div>
 
     <button type="submit"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Create account</button>
     <div id="msg" class="msg"></div>
@@ -41,6 +45,7 @@
 import { api } from './js/api.js';
 import { saveSession } from './js/auth.js';
 import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { addPasswordToggle } from './js/password.js';
 
 renderNavbar();
 const form = document.getElementById('form');
@@ -58,6 +63,18 @@ roleButtons.forEach((button) => {
     });
     roleField.value = button.dataset.role;
   });
+});
+
+// Eye button to show or hide the password
+const password = document.getElementById('password');
+addPasswordToggle(password);
+
+// Tick the length rule as soon as the password is long enough
+const lengthRule = document.getElementById('ruleLength');
+password.addEventListener('input', () => {
+  const ok = password.value.length >= 8 && password.value.length <= 72;
+  lengthRule.classList.toggle('ok', ok);
+  lengthRule.querySelector('i').className = ok ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle';
 });
 
 form.addEventListener('submit', async (e) => {

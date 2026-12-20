@@ -10,12 +10,15 @@
 <nav id="nav"></nav>
 <main class="wide">
   <h1>Admin dashboard</h1>
+  <section id="overview"></section>
+
   <div id="tabs" class="chips"></div>
   <div id="msg" class="msg"></div>
 
-  <section id="overview"></section>
-
   <section id="listings" hidden>
+    <div class="searchbar">
+      <input id="listSearch" type="search" placeholder="Search by produce, seller or market" aria-label="Search listings">
+    </div>
     <label for="status">Show</label>
     <select id="status">
       <option value="live">Live listings</option>
@@ -35,7 +38,7 @@
 import { api } from './js/api.js';
 import { requireLogin } from './js/auth.js';
 import { renderNavbar, showMessage, errorText } from './js/ui.js';
-import { el, money } from './js/listing-ui.js';
+import { el, icon, money } from './js/listing-ui.js';
 
 renderNavbar();
 if (requireLogin(['admin'])) {
@@ -44,7 +47,8 @@ if (requireLogin(['admin'])) {
   const fail = (err) => showMessage(msg, errorText(err));
 
   // ----- Tabs -----
-  const TABS = { overview: loadOverview, listings: loadListings, guides: loadGuides };
+  // The summary is always on show, so only listings and guides are tabs
+  const TABS = { listings: loadListings, guides: loadGuides };
   function showTab(name) {
     msg.className = 'msg';
     for (const key of Object.keys(TABS)) $(key).hidden = key !== name;
@@ -89,22 +93,36 @@ if (requireLogin(['admin'])) {
     return form;
   }
 
-  // ----- Overview: the summary counts -----
+  // ----- Summary: always shown at the top, above the tabs -----
   async function loadOverview() {
     const s = await api('/admin/summary');
-    const tile = (label, value) => {
+
+    const tile = (iconName, label, value) => {
       const t = el('div', 'stat');
-      t.append(el('b', '', String(value)), el('span', 'muted', label));
+      t.append(icon(iconName), el('b', '', String(value)), el('span', 'muted', label));
       return t;
     };
-    const grid = el('div', 'stats');
-    grid.append(
-      tile('Active listings', s.active_listings), tile('Inquiries placed', s.inquiries_placed),
-      tile('Pending inquiries', s.pending_inquiries), tile('Low-stock listings', s.low_stock),
-      tile('Farmers', s.users_by_role.farmer), tile('Buyers', s.users_by_role.buyer),
-      tile('Admins', s.users_by_role.admin)
+    const tiles = el('div', 'stats four');
+    tiles.append(
+      tile('fa-store', 'Active listings', s.active_listings),
+      tile('fa-paper-plane', 'Inquiries placed', s.inquiries_placed),
+      tile('fa-clock', 'Pending inquiries', s.pending_inquiries),
+      tile('fa-triangle-exclamation', 'Low-stock listings', s.low_stock)
     );
-    $('overview').replaceChildren(grid);
+
+    // Users by role get one wide panel instead of three more tiles
+    const roles = el('div', 'role-counts');
+    for (const [label, key] of [['Farmers', 'farmer'], ['Buyers', 'buyer'], ['Admins', 'admin']]) {
+      const count = el('div', 'role-count');
+      count.append(el('b', '', String(s.users_by_role[key])), el('span', 'muted', label));
+      roles.append(count);
+    }
+    const users = el('section', 'panel users-panel');
+    const heading = el('h2');
+    heading.append(icon('fa-users'), ' Users by role');
+    users.append(heading, roles);
+
+    $('overview').replaceChildren(tiles, users);
   }
 
   // ----- Listings: review, edit, remove -----
@@ -133,7 +151,7 @@ if (requireLogin(['admin'])) {
       const remove = el('button', 'danger', 'Remove');
       remove.onclick = async () => {
         if (!confirm('Remove this listing? Its pending inquiries will be declined.')) return;
-        try { await api(`/admin/listings/${l.id}`, { method: 'DELETE' }); loadListings(); } catch (err) { fail(err); }
+        try { await api(`/admin/listings/${l.id}`, { method: 'DELETE' }); loadListings(); loadOverview(); } catch (err) { fail(err); }
       };
       box.append(edit, remove);
       card.append(box);
@@ -142,12 +160,23 @@ if (requireLogin(['admin'])) {
     return card;
   }
 
+  let allListings = [];
+
+  function drawListings() {
+    const words = $('listSearch').value.trim().toLowerCase();
+    const shown = allListings.filter((l) =>
+      `${l.produce_name} ${l.variety || ''} ${l.seller_name} ${l.seller_email} ${l.market}`.toLowerCase().includes(words)
+    );
+    $('listWrap').replaceChildren(...shown.map(listingCard));
+    if (!shown.length) $('listWrap').append(el('p', 'muted', 'Nothing here.'));
+  }
+
   async function loadListings() {
-    const { listings } = await api(`/admin/listings?status=${$('status').value}`);
-    $('listWrap').replaceChildren(...listings.map(listingCard));
-    if (!listings.length) $('listWrap').append(el('p', 'muted', 'Nothing here.'));
+    allListings = (await api(`/admin/listings?status=${$('status').value}`)).listings;
+    drawListings();
   }
   $('status').onchange = () => loadListings().catch(fail);
+  $('listSearch').addEventListener('input', drawListings);
 
   // ----- Guides: add, edit, delete -----
   const GUIDE_FIELDS = [
@@ -194,7 +223,8 @@ if (requireLogin(['admin'])) {
     $('guideWrap').replaceChildren(...guides.map(guideCard));
   }
 
-  showTab('overview');
+  loadOverview().catch(fail);
+  showTab('listings');
 }
 </script>
 </body>

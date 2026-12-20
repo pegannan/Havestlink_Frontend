@@ -14,7 +14,8 @@
     <label for="email">Email</label>
     <input id="email" name="email" type="email" required autocomplete="email">
     <label for="password">Password</label>
-    <input id="password" name="password" type="password" required autocomplete="current-password">
+    <input id="password" name="password" type="password" required maxlength="72" autocomplete="current-password" aria-describedby="passwordHelp">
+    <p id="passwordHelp" class="field-help">Passwords are 8 to 72 characters (letters, numbers, spaces and symbols) and are case sensitive.</p>
     <button type="submit">Log in</button>
     <div id="msg" class="msg"></div>
   </form>
@@ -24,8 +25,10 @@
 import { api } from './js/api.js';
 import { saveSession, homePageFor } from './js/auth.js';
 import { renderNavbar, showMessage, errorText } from './js/ui.js';
+import { addPasswordToggle } from './js/password.js';
 
 renderNavbar();
+addPasswordToggle(document.getElementById('password')); // eye button to show or hide it
 const msg = document.getElementById('msg');
 if (new URLSearchParams(location.search).has('expired')) {
   showMessage(msg, 'Your session expired. Please log in again.');

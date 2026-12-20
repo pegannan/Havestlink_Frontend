@@ -14,7 +14,20 @@
     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
     Your account is ready. Check your details and fill in anything missing, or skip this for now.
   </div>
-  <p id="who" class="muted"></p>
+  <section class="profile-card" aria-label="Profile summary">
+    <i class="fa-solid fa-circle-user avatar" aria-hidden="true"></i>
+    <div>
+      <h2 id="cardName"></h2>
+      <span id="cardRole" class="badge fresh"></span>
+      <ul class="facts">
+        <li><i class="fa-solid fa-envelope" aria-hidden="true"></i> <span id="cardEmail"></span></li>
+        <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span id="cardPlace"></span></li>
+        <li><i class="fa-solid fa-phone" aria-hidden="true"></i> <span id="cardPhone"></span></li>
+      </ul>
+      <p id="cardBio" class="muted"></p>
+    </div>
+  </section>
+  <h2 class="edit-title">Edit your details</h2>
   <form id="form">
     <label for="name">Full name</label>
     <input id="name" name="name" required maxlength="100">
@@ -63,9 +76,20 @@ if (user) {
     skip.onclick = goHome;
   }
 
+  // How each role is described on the profile card
+  const ROLE_LABEL = { farmer: 'Farmer / seller', buyer: 'Buyer / trader', admin: 'Admin and educator' };
+  const text = (id, value) => { document.getElementById(id).textContent = value; };
+
   const fill = (u) => {
     fields.forEach((k) => { form.elements[k].value = u[k] || ''; });
-    document.getElementById('who').textContent = `${u.email} (${u.role})`;
+
+    // The summary card shows the same details as plain text
+    text('cardName', u.name);
+    text('cardRole', ROLE_LABEL[u.role] || u.role);
+    text('cardEmail', u.email);
+    text('cardPlace', [u.market, u.region].filter(Boolean).join(', ') || 'Location not added yet');
+    text('cardPhone', u.phone || 'Phone not added yet');
+    text('cardBio', u.bio || '');
   };
 
   api('/me').then((d) => fill(d.user)).catch((err) => showMessage(msg, errorText(err)));
