@@ -2,8 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="refresh" content="0; url=listings.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HarvestLink</title>
+<!-- If JavaScript is switched off, fall back to the marketplace -->
+<noscript><meta http-equiv="refresh" content="0; url=listings.html"></noscript>
 </head>
-<body><a href="listings.html">Go to listings</a></body>
+<body>
+<script type="module">
+import { getUser, homePageFor } from './js/auth.js';
+
+// Signed-in people go straight to their own home page, everyone else to the marketplace
+const user = getUser();
+location.replace(user ? homePageFor(user.role) : 'listings.html');
+</script>
+<a href="listings.html">Go to the marketplace</a>
+</body>
 </html>
